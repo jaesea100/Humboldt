@@ -1,10 +1,43 @@
-supabase
-python-dotenv
-openai
-requests
-sentence-transformers
+# Python dependencies.
+#   v1.1  2026-08-22  Audited against every import in the repo. Added six packages
+#                     that were imported but never listed, and removed flask +
+#                     flask-cors, which nothing has imported since the Flask
+#                     server (app.py) was replaced by FastAPI.
+#
+#   pip install -r requirements.txt
+#   python -m spacy download en_core_web_sm      (see "Pipeline" below)
+
+# ── Server (server.py) ───────────────────────────────────────────────────────
 fastapi
 uvicorn
 python-multipart
-flask
-flask-cors
+pydantic
+requests
+numpy
+supabase
+python-dotenv
+openai
+sentence-transformers
+
+# ── Pipeline (ingest.py, pass1-3, embed_*) ───────────────────────────────────
+# rapidfuzz and spacy back grounding_check.py, the hallucination guard that
+# matches every extracted causal claim against the source abstract. Both are
+# wrapped in try/except and the guard SILENTLY DEGRADES to exact-substring
+# matching if they are absent — so a missing install here weakens extraction
+# quality without raising anything. spacy also needs its model:
+#     python -m spacy download en_core_web_sm
+rapidfuzz
+spacy
+
+# ── Evaluation and tooling ───────────────────────────────────────────────────
+httpx                 # eval harnesses + experiment probes
+pandas                # eval/stress_test_base.py CSV export (run_checks.sh parses it)
+openpyxl              # scripts/build_gold_review_sheet.py, gold_sheet_to_json.py
+pytest                # tests/
+
+# ── Optional: the SPECTER2 embedding path ────────────────────────────────────
+# embed_specter2_model.py is imported lazily, so the server runs without these.
+# Install only if you are using the specter2 vectors rather than the bge-large
+# default.
+# adapters
+# transformers

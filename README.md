@@ -200,6 +200,27 @@ Reasoning behind the transition: [`docs/research/RETRIEVAL_TESTING_what_why_how_
 
 ## 7. Running it locally
 
+### What you can actually run
+
+Be clear about this before you start, because the answer depends on what you have:
+
+| | Runs standalone? | What you need |
+|---|---|---|
+| **Front end** (`web/`) | **Yes** | Node only. Set `NEXT_PUBLIC_DEV_BYPASS_AUTH=1` and it renders the full search UI against the fixtures in `lib/devMock.ts` — no backend, no database, no keys. This is how the screenshots above were made. |
+| **Backend** (`server.py`) | **Boots** | Python + a ~1.3 GB model download. It starts and answers `/health` with no corpus, but `/query` needs a populated database to return anything. |
+| **Retrieval end to end** | **No** | Needs a Supabase project with the schema *and* a populated corpus. |
+| **Pipeline** (`ingest.py` → `pass1-3` → `embed_*`) | **Yes, at a cost** | An OpenAlex pull is free; the three extraction passes are LLM calls over every abstract. Rebuilding the ~13,500-paper corpus is many hours and real API spend. `PASS_MAX_USD` caps a run. |
+| **Tests** (`tests/`) | **Yes** | `pytest`. They monkeypatch the LLM and DB, so no credentials needed. |
+| **Stress suite / benchmarks** (`eval/`) | **No** | Needs a running server against a populated corpus. |
+
+The corpus itself is not in this repository and cannot be — it is 13,500 papers of
+derived data in Postgres. If you want to see the interface, run the front end with
+the dev bypass. If you want to read the interesting part, it is
+[§4](#4-what-the-measurements-said) and [`docs/research/`](docs/research/), not the
+setup steps.
+
+### Setup
+
 Two processes: the Python backend and the Next.js front end.
 
 **Prerequisites:** Python 3.11+, Node 18+, and a Supabase project with `pgvector` enabled.
@@ -209,7 +230,7 @@ Two processes: the Python backend and the Next.js front end.
 cp .env.example .env          # fill in SUPABASE_URL, SUPABASE_SERVICE_KEY, DEEPSEEK_API_KEY
 
 # 2. database
-#    apply migrations/001 … 014 in order via the Supabase SQL editor or CLI
+#    apply migrations/000_schema.sql, then 001 … 014 in order
 
 # 3. backend  (terminal 1, repo root)
 python3 -m venv venv && source venv/bin/activate
@@ -223,6 +244,14 @@ cp .env.local.example .env.local
 npm install
 npm run dev                   # http://localhost:3000/app
 ```
+
+> **The first `uvicorn` start is slow and looks like a hang.** `PUZZLE_PRELOAD_EMBED`
+> defaults to `on`, so the lifespan hook loads `BAAI/bge-large-en-v1.5` at boot —
+> roughly 1.3 GB downloaded from HuggingFace the first time, then ~50 s to load on
+> every subsequent start. It prints `Loading embedding model (first request only)...`,
+> which is a stale message: it happens at startup, not on the first request.
+> `PUZZLE_PRELOAD_EMBED=off` restores lazy loading and moves that cost to the
+> first query instead.
 
 To run the backend with **no LLM key**, start it with `PUZZLE_QNORM=off uvicorn server:app --port 8000`. To see the front end with **no backend at all**, set `NEXT_PUBLIC_DEV_BYPASS_AUTH=1` in `web/.env.local` — the screenshots above were made that way.
 

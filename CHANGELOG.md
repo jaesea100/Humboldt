@@ -1,5 +1,41 @@
 # Changelog
 
+## [1.0.2] — 2026-08-22 — Make the setup instructions true
+
+Audited by actually doing it: built a clean venv, installed only what
+`requirements.txt` listed, and booted the server.
+
+### Fixed
+- `requirements.txt` (v1.1) — was missing six packages the code imports:
+  `rapidfuzz`, `spacy`, `pandas`, `openpyxl`, `pytest`, and `httpx`/`pydantic`/
+  `numpy` (which happened to arrive transitively). The two that matter most are
+  `rapidfuzz` and `spacy`: `grounding_check.py` wraps both in `try/except` and
+  **silently degrades** the pass-1 hallucination guard to exact-substring
+  matching when they are absent, so a short install list quietly weakened
+  extraction quality rather than failing. `pandas` is imported lazily inside the
+  CSV export in `eval/stress_test_base.py`, so the stress suite ran and then
+  crashed at the end — taking `run_checks.sh` with it, since that parses the CSV.
+  Also removed `flask` and `flask-cors`, which nothing has imported since the
+  Flask server was replaced by FastAPI. Every addition verified to install and
+  import in a clean venv.
+- `README.md` §7 — the first `uvicorn` start blocks on a ~1.3 GB HuggingFace
+  download and prints `Loading embedding model (first request only)...`, which is
+  a stale message: `PUZZLE_PRELOAD_EMBED` defaults to `on`, so the model loads in
+  the lifespan hook at boot, not on first request. It reads as a hang. Documented,
+  with the opt-out.
+
+### Added
+- `README.md` §7 — a "What you can actually run" table. The front end runs
+  standalone on the dev fixtures; the backend boots but needs a populated corpus
+  to answer `/query`; the benchmarks need both. Without this a reader who follows
+  the setup steps concludes the project is broken.
+
+### Known gap
+- `migrations/` contains no schema bootstrap: every file `ALTER`s `papers`,
+  `pass_1`, `pass_2`, `pass_3` and `embeddings`, but nothing `CREATE`s them, so
+  the migrations cannot be applied to a fresh Supabase project. A dumped
+  `000_schema.sql` is the fix.
+
 ## [1.0.1] — 2026-08-22 — README screenshots
 
 ### Changed
