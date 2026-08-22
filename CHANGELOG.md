@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.0.1] — 2026-08-22 — README screenshots
+
+### Changed
+- `web/lib/devMock.ts` — rebuilt the `p3` (Structural) fixture. Every row used to
+  inherit `mk()`'s single default `whyMatched` string, so five results rendered
+  five identical analogy sentences; and because every row was `crossDomain: true`,
+  the Field Bridge card had no query-field anchor and rendered a bare arrow with
+  no source field. The fixture is now one same-field anchor plus four cross-domain
+  bridges, each carrying its own analogy text, `neutralInput`/`neutralOutput`,
+  `systemDynamics` and `structuralPrinciple` — the shape a real structural query
+  returns. This is a dev-only fixture (tree-shaken out of production builds by the
+  `NODE_ENV` guard) and no product logic changed. Verified with `tsc --noEmit`.
+- `README.md` §2 rewritten. The results screenshot previously showed **Fused**
+  mode, whose fixture is deliberately built to trigger the weak-match collapse and
+  the topical-fit hint — so it rendered one visible result under a banner saying
+  the question belonged in a different mode, which read as the tool finding
+  nothing. It now shows Structural mode with all five results visible.
+- `docs/images/results.png` replaced; `docs/images/graph.png` added (the bridge
+  graph view, which shows field reach more directly than a ranked list).
+
 ## [1.0.0] — 2026-08-22 — Public repository
 
 First public release. This repository is a curated extract of a private working

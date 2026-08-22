@@ -94,12 +94,64 @@ function fixture(mode: RetrievalMode): Result[] {
     ];
   }
   if (mode === "p3") {
+    // 2026-08-22: rebuilt so the structural lens exercises the UI honestly.
+    // Previously every row inherited mk()'s single default whyMatched string, so
+    // five results rendered five identical analogy sentences — and because every
+    // row was crossDomain, the Field Bridge card had no query-field anchor and
+    // rendered a bare arrow. Now: one same-field anchor plus four cross-domain
+    // bridges, each with its own analogy text. Same shape a real structural
+    // query returns.
     return [
-      mk({ id: 11, field: "epidemiology",     score: 0.55, year: 2013, title: "Illness Spread on Social Networks: Transmission and Control", mechanism: ["Network effect"], crossDomain: true }),
-      mk({ id: 12, field: "psycholinguistics", score: 0.51, year: 1996, title: "Lexical–Semantic Degradation in Patients with Hemisphere Lesions", mechanism: ["Decay"], crossDomain: true }),
-      mk({ id: 13, field: "psycholinguistics", score: 0.49, year: 2005, title: "Age-Related Degradation of Context Use in Language Comprehension", mechanism: ["Decay"], crossDomain: true }),
-      mk({ id: 14, field: "materials_science", score: 0.47, year: 2009, title: "Progressive Structural Degradation of Networked Composites", mechanism: ["Threshold effect"], crossDomain: true }),
-      mk({ id: 15, field: "ecology",           score: 0.44, year: 2002, title: "Cascading Loss of Function in Coupled Ecological Networks", mechanism: ["Network effect"], crossDomain: true }),
+      mk({
+        id: 10, field: "ecology", score: 0.58, year: 2002,
+        title: "Cascading Loss of Function in Coupled Ecological Networks",
+        mechanism: ["Network effect"],
+        whyMatched: "Removing a hub species propagates loss along trophic links until the network fragments.",
+        neutralInput: "removal of a highly connected node",
+        neutralOutput: "fragmentation of the remaining network",
+        systemDynamics: "network_propagation",
+        structuralPrinciple: "loss propagates along topology, not distance",
+      }),
+      mk({
+        id: 11, field: "epidemiology", score: 0.55, year: 2013,
+        title: "Illness Spread on Social Networks: Transmission and Control",
+        mechanism: ["Network effect"], crossDomain: true,
+        whyMatched: "Infection spreads along contact topology, so the same hub nodes that carry a trophic cascade carry an outbreak.",
+        neutralInput: "introduction at a high-degree node",
+        neutralOutput: "system-wide propagation before any local threshold is reached",
+        systemDynamics: "network_propagation",
+        structuralPrinciple: "topology, not proximity, sets the spread path",
+      }),
+      mk({
+        id: 12, field: "psycholinguistics", score: 0.51, year: 1996,
+        title: "Lexical\u2013Semantic Degradation in Patients with Hemisphere Lesions",
+        mechanism: ["Decay"], crossDomain: true,
+        whyMatched: "Losing a semantic hub degrades retrieval of everything linked to it \u2014 the same connectivity-driven collapse, in a lexical network.",
+        neutralInput: "damage to a densely connected element",
+        neutralOutput: "graded loss across dependent elements",
+        systemDynamics: "network_propagation",
+        structuralPrinciple: "dependents fail with the node they depend on",
+      }),
+      mk({
+        id: 13, field: "materials_science", score: 0.47, year: 2009,
+        title: "Progressive Structural Degradation of Networked Composites",
+        mechanism: ["Threshold effect"], crossDomain: true,
+        whyMatched: "Load sheds from a failed fibre onto its neighbours until the surviving network cannot carry it \u2014 cascade by redistribution.",
+        neutralInput: "local element failure under load",
+        neutralOutput: "redistribution until the remaining network fails",
+        systemDynamics: "hierarchical_load_distribution",
+        structuralPrinciple: "each failure raises the load on what remains",
+      }),
+      mk({
+        id: 14, field: "social_dynamics", score: 0.45, year: 2007,
+        title: "Complex Systems Analysis of Cascading Blackouts",
+        mechanism: ["Threshold effect", "Network effect"], crossDomain: true,
+        whyMatched: "A tripped line pushes current onto adjacent lines until they trip in turn \u2014 the trophic cascade's structure on a power grid.",
+        neutralInput: "single component trip under load",
+        neutralOutput: "sequential failure of coupled components",
+        systemDynamics: "cascading_amplification",
+        structuralPrinciple: "redistribution drives the next failure",
+      }),
     ];
   }
   // fused: strong top + weak tail

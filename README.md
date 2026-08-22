@@ -45,19 +45,42 @@ Humboldt's bet was that you can strip a paper down to a **domain-neutral descrip
   <img src="docs/images/search.png" width="100%" alt="The search entry screen">
 </p>
 
-You describe a mechanism in your own words. The system routes the query to one of ten mechanism families, expands domain shorthand (`CNS` → central nervous system), and returns matches with the analogy spelled out — plus a panel showing which fields it bridged into and how confident it is.
-
-<p align="center">
-  <img src="docs/images/results.png" width="100%" alt="Results screen with cross-domain and field-bridge panels">
-</p>
-
-> *Rendered against the local fixture set in [`web/lib/devMock.ts`](web/lib/devMock.ts) — the hosted backend needs a populated database and is not currently deployed, so paper titles and authors in this shot are placeholders. The layout, routing chip, retrieval modes and analytics panels are the real UI.*
-
-Three retrieval modes are exposed deliberately, because they answer different questions:
+You describe a mechanism in your own words. Three retrieval modes are exposed
+deliberately, because they answer different questions:
 
 - **Topical** — papers on your exact subject. What every other tool gives you.
 - **Structural** — papers sharing your mechanism, ignoring subject matter. The cross-domain view.
 - **Fused** — a weighted combination, the default.
+
+<p align="center">
+  <img src="docs/images/results.png" width="100%" alt="Structural results: one ecology paper and four cross-domain bridges">
+</p>
+
+Structural mode on *"trophic cascade propagation in food webs."* The top hit is
+in the query's own field; the four beneath it are the bridges — epidemiology,
+psycholinguistics, materials science, social dynamics — each with the analogy
+stated rather than implied. A lexical network losing a semantic hub and a
+composite shedding load off a failed fibre are the same structure as a food web
+losing a keystone species, and the system says so in those words.
+
+The right-hand panel is the honesty layer: what fraction of results actually
+crossed a field boundary, which fields were bridged into, how the mechanisms
+cluster, and the year spread. Domain shorthand is expanded inline
+(`CNS` → central nervous system) so the query that ran is the query you meant.
+
+<p align="center">
+  <img src="docs/images/graph.png" width="100%" alt="The same result set as a bridge graph, coloured by field">
+</p>
+
+The same result set as a graph — the query at the centre, each match a node
+coloured by its field. It answers "how far did this actually reach?" faster
+than a ranked list can.
+
+> *All three screenshots are rendered against the local fixture set in
+> [`web/lib/devMock.ts`](web/lib/devMock.ts), so authors and journals read as
+> placeholders. The hosted backend needs a populated database and is not
+> currently deployed. Layout, routing, retrieval modes, the analytics panel and
+> the graph are the real UI.*
 
 ## 3. How it works — the data pipeline
 
