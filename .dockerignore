@@ -1,0 +1,17 @@
+# Keep the Docker build context tiny. The backend only needs requirements.txt,
+# server.py, and server.py's own local module imports (see Dockerfile) — ignore
+# everything else. This prevents the large local data files (multi-MB/GB JSON,
+# CSV, model checkpoints, the web/ frontend, venv, etc.) from being uploaded to
+# the build host.
+#
+# 2026-07-12: server.py is no longer fully self-contained — it imports
+# verify_hook.py (2026-07-02, adversarial grounding gate) and terminology.py
+# (2026-07-10, §1 query-time abbreviation expansion). Both were missing from
+# every image built after 2026-07-02 (verify_hook.py was never even committed
+# to git), so the container crash-looped on ModuleNotFoundError on every boot.
+# Keep this list in sync with server.py's local `from X import ...` lines.
+*
+!requirements.txt
+!server.py
+!verify_hook.py
+!terminology.py

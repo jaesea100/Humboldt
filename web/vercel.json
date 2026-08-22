@@ -1,0 +1,19 @@
+{
+  "$comment": "2026-06-18 SECURITY_AUDIT_AND_PROMPT.md P1 #6 — security headers for Vercel static hosting. Mirrors web/public/_headers (used by Netlify/Cloudflare Pages). Keep the two in sync; update connect-src if the Supabase project or backend (NEXT_PUBLIC_API_URL) origin changes. script-src allows 'unsafe-inline' because this is a Next static export (no server = no nonces); connect-src/img-src are the real exfiltration guards.",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com; font-src 'self' data:; connect-src 'self' https://emaurudvdumnzyiyujvw.supabase.co wss://emaurudvdumnzyiyujvw.supabase.co https://puzzle-production-25f3.up.railway.app; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
+        },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+      ]
+    }
+  ]
+}

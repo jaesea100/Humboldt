@@ -1,0 +1,180 @@
+.request { overflow: hidden; }
+
+.hero {
+  padding-left: max(48px, calc((100vw - 1240px) / 2));
+  padding-right: max(48px, calc((100vw - 1240px) / 2));
+}
+
+.field > span,
+.textButton {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  line-height: 1.45;
+  text-transform: uppercase;
+}
+
+.hero {
+  position: relative;
+  min-height: 84svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 108px;
+  padding-bottom: 72px;
+  background: transparent;
+}
+
+.heroContent { position: relative; z-index: 1; }
+.title {
+  max-width: 960px;
+  margin: 0 0 34px;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: clamp(64px, 9vw, 144px);
+  font-weight: 400;
+  letter-spacing: -0.06em;
+  line-height: 0.86;
+}
+
+.heroCopy {
+  max-width: 390px;
+  color: #f2f2f2;
+  font-family: var(--font-inter);
+  font-size: 16px;
+  font-weight: 300;
+  line-height: 1.65;
+}
+
+.heroLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 22px;
+  align-self: flex-start;
+  margin-top: 42px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #fff;
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  transition: color 180ms ease, border-color 180ms ease;
+}
+
+.heroLink:hover { color: #fff; border-color: #fff; }
+.heroLink span { font-size: 16px; }
+
+.applicationArea {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.82fr) minmax(380px, 1fr);
+  gap: clamp(72px, 11vw, 180px);
+  align-items: start;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 88px max(48px, calc((100vw - 1240px) / 2)) 128px;
+}
+
+.contextCopy {
+  max-width: 460px;
+  color: #f1e7d7;
+  font-family: var(--font-serif);
+  font-size: clamp(28px, 3vw, 44px);
+  line-height: 1.24;
+}
+
+.application {
+  width: 100%;
+}
+
+.form,
+.confirmation { width: min(100%, 560px); }
+
+.confirmation h2 { margin-top: 22px; color: #f7f3ee; font-family: var(--font-display); font-size: clamp(46px, 4.5vw, 68px); font-weight: 400; letter-spacing: -0.05em; line-height: 0.9; }
+
+.field { position: relative; display: block; padding: 17px 0 19px; border-bottom: 1px solid rgba(244, 234, 216, 0.32); }
+.field::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 1px;
+  background: #f7f3ee;
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.fieldActive::after { transform: scaleX(1); }
+.field > span { display: block; margin-bottom: 11px; color: #e2c890; }
+.field em { color: #c7baaa; font-style: normal; }
+
+.field input,
+.field textarea {
+  width: 100%;
+  appearance: none;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #f7f3ee;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 1.35;
+  resize: vertical;
+}
+
+.field input::placeholder,
+.field textarea::placeholder { color: #cfc2b1; opacity: 1; }
+.field:focus-within { border-color: #e2c890; }
+.field:focus-within > span { color: #f7f3ee; }
+.fieldActive input,
+.fieldActive textarea { animation: fieldRise 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+
+.submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 28px;
+  margin-top: 36px;
+  padding: 0 0 10px;
+  border-bottom: 1px solid #f7f3ee;
+  color: #f7f3ee;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: color 180ms ease, border-color 180ms ease;
+}
+
+.submit span { font-size: 17px; line-height: 0.5; }
+.submit:hover { color: #e2c890; border-color: #e2c890; }
+.submit:disabled { cursor: wait; opacity: 0.7; }
+.submitting span { animation: sendArrow 520ms ease-in-out infinite alternate; }
+
+.confirmation { min-height: 440px; display: flex; flex-direction: column; justify-content: center; }
+.confirmation > p:not(.kicker) { max-width: 360px; margin-top: 18px; color: #d8ccbc; font-family: var(--font-inter); font-size: 16px; font-weight: 300; line-height: 1.65; }
+.textButton { align-self: flex-start; margin-top: 40px; padding-bottom: 8px; border-bottom: 1px solid #f7f3ee; color: #f7f3ee; }
+
+@keyframes fieldRise {
+  from { opacity: 0.45; transform: translateX(-8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes sendArrow {
+  to { transform: translateX(6px); }
+}
+
+@media (max-width: 768px) {
+  .hero { min-height: 80svh; padding: 104px 24px 64px; }
+  .title { font-size: clamp(58px, 16vw, 94px); }
+  .applicationArea { grid-template-columns: 1fr; gap: 64px; padding: 72px 24px 96px; }
+  .contextCopy { font-size: clamp(31px, 9.2vw, 46px); }
+  .form, .confirmation { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field::after,
+  .fieldActive input,
+  .fieldActive textarea,
+  .submitting span { animation: none; transition: none; }
+}

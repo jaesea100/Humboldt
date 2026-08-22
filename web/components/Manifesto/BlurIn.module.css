@@ -1,0 +1,11 @@
+.heading {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(48px, 8vw, 108px);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: #ecdcbe;
+  text-shadow: 0 2px 40px rgba(0, 0, 0, 0.55);
+}

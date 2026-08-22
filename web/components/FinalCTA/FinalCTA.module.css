@@ -1,0 +1,125 @@
+.section {
+  position: relative;
+  width: 100%;
+  background: #2A2018;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 90vh;
+  padding: 140px 24px;
+  overflow: hidden;
+}
+
+/* ─── Floating images ─────────────────────────────── */
+
+.floatImg {
+  position: absolute;
+  border-radius: 4px;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 800ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.floatVisible {
+  opacity: 0.7;
+}
+
+/* Individual positions */
+.fi1 { top: 7%;    left: 4%;   width: 200px; height: 260px; transition-delay: 200ms; }
+.fi2 { top: 5%;    right: 5%;  width: 180px; height: 230px; transition-delay: 350ms; }
+.fi3 { top: 38%;   left: 2%;   width: 220px; height: 285px; transition-delay: 150ms; }
+.fi4 { top: 34%;   right: 3%;  width: 195px; height: 260px; transition-delay: 300ms; }
+.fi5 { bottom: 8%; left: 7%;   width: 190px; height: 240px; transition-delay: 250ms; }
+.fi6 { bottom: 6%; right: 6%;  width: 215px; height: 270px; transition-delay: 400ms; }
+
+/* ─── CTA content ─────────────────────────────────── */
+
+.content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 640px;
+  opacity: 0;
+  transform: translateY(30px);
+  transition:
+    opacity 600ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 600ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.heading {
+  font-family: var(--font-serif);
+  font-size: 72px;
+  font-weight: 400;
+  line-height: 1.0;
+  color: #F7F3EE;
+  margin-bottom: 32px;
+  letter-spacing: -0.01em;
+}
+
+.subtext {
+  font-family: var(--font-inter);
+  font-size: 18px;
+  font-weight: 300;
+  line-height: 1.7;
+  color: #B0A090;
+  max-width: 480px;
+  margin-bottom: 48px;
+}
+
+.cta {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #2A2018;
+  background: #B8924A;
+  border-radius: 2.5rem;
+  padding: 16px 40px;
+  text-decoration: none;
+  margin-bottom: 24px;
+  transition: background 0.22s ease, transform 0.15s ease;
+}
+
+.cta:hover {
+  background: #c9a05c;
+  transform: scale(1.02);
+}
+
+.meta {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #B0A090;
+}
+
+/* ─── Mobile ─────────────────────────────────────── */
+
+@media (max-width: 900px) {
+  /* Hide floating images on mobile — too cluttered */
+  .floatImg { display: none; }
+
+  .section {
+    min-height: auto;
+    padding: 100px 24px;
+  }
+
+  .heading {
+    font-size: 48px;
+  }
+
+  .subtext {
+    font-size: 16px;
+  }
+}

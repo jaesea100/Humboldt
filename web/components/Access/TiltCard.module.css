@@ -1,0 +1,42 @@
+.wrap {
+  perspective: 1400px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.wrap.dragging {
+  cursor: grabbing;
+}
+
+.inner {
+  position: relative;
+  --rx: 0deg;
+  --ry: 0deg;
+  --scale: 1;
+  --gx: 50%;
+  --gy: 50%;
+  transform: rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--scale));
+  transform-style: preserve-3d;
+}
+
+.settling {
+  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reduced {
+  transform: none !important;
+  transition: none !important;
+}
+
+.glare {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  border-radius: inherit;
+  /* soft-light instead of overlay: overlay boosted contrast/warmth wherever
+     the gradient sat, which on a tan base read as a warm candlelit glow —
+     soft-light gives a much subtler, cooler glossy sheen instead. */
+  background: radial-gradient(circle at var(--gx) var(--gy), rgba(255, 255, 255, 0.22), transparent 55%);
+  mix-blend-mode: soft-light;
+}

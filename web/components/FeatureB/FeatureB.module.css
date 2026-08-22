@@ -1,0 +1,216 @@
+/* ================================================
+   FEATURE B — structural proof, dark centered
+   ================================================ */
+
+.section {
+  width: 100%;
+  background: #1A1208;
+  padding: 140px 0;
+  box-sizing: border-box;
+}
+
+.inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ── Entrance ─────────────────────────────────── */
+
+.header,
+.proof {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 700ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 700ms cubic-bezier(0.23, 1, 0.32, 1);
+  width: 100%;
+}
+
+.visible {
+  opacity: 1 !important;
+  transform: translateY(0) !important;
+}
+
+/* ── Header ───────────────────────────────────── */
+
+.header {
+  text-align: center;
+  margin-bottom: 88px;
+}
+
+.counter {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(184, 146, 74, 0.55);
+  margin: 0 0 32px;
+}
+
+.heading {
+  font-family: var(--font-serif);
+  font-size: 58px;
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: #F7F3EE;
+  margin: 0;
+}
+
+.headingEm {
+  font-style: italic;
+  color: rgba(184, 146, 74, 0.78);
+}
+
+/* ── Proof row ────────────────────────────────── */
+
+.proof {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin-bottom: 56px;
+}
+
+/* ── Card ─────────────────────────────────────── */
+
+.card {
+  background: rgba(247, 243, 238, 0.03);
+  border: 1px solid rgba(247, 243, 238, 0.09);
+  padding: 40px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 190px;
+}
+
+.cardField {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(184, 146, 74, 0.6);
+}
+
+.cardTitle {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: #F7F3EE;
+  margin: 0;
+  flex: 1;
+}
+
+.cardCite {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: rgba(247, 243, 238, 0.22);
+  letter-spacing: 0.04em;
+}
+
+/* ── Connector ────────────────────────────────── */
+
+.connector {
+  display: flex;
+  align-items: center;
+}
+
+.connLine {
+  width: 44px;
+  height: 1px;
+  background: rgba(247, 243, 238, 0.08);
+}
+
+.connCenter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 18px;
+  gap: 6px;
+}
+
+.connEq {
+  font-family: var(--font-serif);
+  font-size: 30px;
+  color: rgba(184, 146, 74, 0.65);
+  line-height: 1;
+}
+
+.connScore {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: rgba(184, 146, 74, 0.45);
+}
+
+/* ── Amber meta ───────────────────────────────── */
+
+.meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding-top: 40px;
+  border-top: 1px solid rgba(247, 243, 238, 0.05);
+  text-align: center;
+}
+
+.metaLine1 {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(184, 146, 74, 0.5);
+  margin: 0;
+  min-height: 1em;
+}
+
+.metaLine2 {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(184, 146, 74, 0.88);
+  margin: 0;
+}
+
+/* ── Mobile ───────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .section {
+    padding: 88px 0;
+  }
+
+  .inner {
+    padding: 0 24px;
+  }
+
+  .heading {
+    font-size: 38px;
+  }
+
+  .header {
+    margin-bottom: 56px;
+  }
+
+  .proof {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+  }
+
+  .connector {
+    flex-direction: column;
+    padding: 12px 0;
+  }
+
+  .connLine {
+    width: 1px;
+    height: 24px;
+  }
+}

@@ -1,0 +1,67 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", "Courier New", monospace;
+  --font-serif: "IM Fell English", Georgia, serif;
+  --font-display: var(--font-old-standard), "Old Standard TT", Georgia, serif;
+  --font-inter: "Inter", system-ui, sans-serif;
+
+  /* Domain color palette (Phase 4) — mirrors DOMAIN_PALETTE in lib/domains.ts.
+     Domains are assigned a slot by stable hash at runtime; these vars exist so
+     the future graph view and any CSS-only domain styling share one palette.
+     Keep the two in sync. */
+  --domain-c0: #3F6FB0;
+  --domain-c1: #C77D3A;
+  --domain-c2: #3E8E7E;
+  --domain-c3: #A24E6B;
+  --domain-c4: #6B6FB0;
+  --domain-c5: #7A9A3C;
+  --domain-c6: #B0553F;
+  --domain-c7: #4E7CA2;
+  --domain-c8: #9A6BB0;
+  --domain-c9: #3E8E5A;
+  --domain-unknown: #9AA0A6;
+}
+
+html {
+  background: #050505;
+  color: #F4EAD8;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  font: inherit;
+}
+
+/* ── Typewriter cursor ───────────────────────── */
+
+.tw-cursor {
+  display: inline;
+  color: inherit;
+  animation: twBlink 1.06s step-start infinite;
+}
+
+@keyframes twBlink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}

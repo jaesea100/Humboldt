@@ -1,0 +1,135 @@
+.footer {
+  width: 100%;
+  background: #2A2018;
+  border-top: 1px solid rgba(240, 232, 220, 0.1);
+}
+
+.inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 64px 80px 48px;
+  border-bottom: 1px solid rgba(240, 232, 220, 0.08);
+  gap: 60px;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 280px;
+}
+
+.wordmark {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: #F7F3EE;
+}
+
+.tagline {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: #B0A090;
+}
+
+.links {
+  display: flex;
+  gap: 80px;
+}
+
+.linkCol {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.colHead {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #B0A090;
+  margin-bottom: 4px;
+}
+
+.link {
+  font-family: var(--font-inter);
+  font-size: 14px;
+  font-weight: 300;
+  color: rgba(247, 243, 238, 0.6);
+  text-decoration: none;
+  transition: color 0.18s;
+}
+
+.link:hover {
+  color: #F7F3EE;
+}
+
+.bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24px 80px;
+}
+
+.legal {
+  font-family: var(--font-inter);
+  font-size: 12px;
+  font-weight: 300;
+  color: rgba(176, 160, 144, 0.5);
+}
+
+.stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stat {
+  font-family: var(--font-inter);
+  font-size: 12px;
+  font-weight: 300;
+  color: rgba(176, 160, 144, 0.55);
+}
+
+.stat strong {
+  font-weight: 500;
+  color: rgba(176, 160, 144, 0.75);
+}
+
+.statDivider {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: rgba(176, 160, 144, 0.3);
+}
+
+/* ─── Mobile ─────────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .inner {
+    flex-direction: column;
+    padding: 48px 24px 32px;
+    gap: 40px;
+  }
+
+  .links {
+    gap: 40px;
+  }
+
+  .bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 24px;
+  }
+
+  .stats {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+}

@@ -1,0 +1,89 @@
+.footer {
+  width: 100%;
+  background: #2A1E0E;
+}
+
+/* ── Nav strip ─────────────────────────────────── */
+
+.navStrip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 40px 48px;
+  border-top: 1px solid #3D3228;
+  background: #2A1E0E;
+}
+
+.copyright {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #B0A090;
+}
+
+.links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.link {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #B0A090;
+  text-decoration: none;
+  transition: color 0.18s;
+}
+
+.link:hover {
+  color: #F7F3EE;
+}
+
+.divider {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: rgba(176, 160, 144, 0.5);
+  user-select: none;
+}
+
+/* ── Character canvas ──────────────────────────── */
+
+.canvas {
+  display: block;
+  width: 100%;
+  /* aspect-ratio reserves the space before JS sets canvas dimensions */
+  aspect-ratio: 40 / 21;
+  background: #2A1E0E;
+  opacity: 0;
+  transition: opacity 1400ms cubic-bezier(0.23, 1, 0.32, 1) 300ms;
+}
+
+/* ── Caption ───────────────────────────────────── */
+
+.caption {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.15em;
+  color: #B0A090;
+  text-align: center;
+  padding: 20px;
+  margin: 0;
+  background: #1A1208;
+}
+
+/* ── Mobile ────────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .navStrip {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 32px 24px;
+  }
+}

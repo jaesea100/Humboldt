@@ -1,0 +1,87 @@
+# Changelog
+
+## [1.0.0] — 2026-08-22 — Public repository
+
+First public release. This repository is a curated extract of a private working
+repository (125 commits, 2026-05-29 → 2026-07-31). It contains the pipeline,
+the retrieval service, the front end, the migrations, the evaluation harnesses,
+and the measurement write-ups. It deliberately does not contain the private
+research trail, run artifacts, or outreach material.
+
+### Added
+- `README.md` — rewritten as a front door for readers who have never seen the project.
+- `LICENSE` — MIT.
+- `.env.example` — every environment variable the code reads, documented.
+- `docs/images/` — screenshots of the landing page, search entry, and results
+  screen, captured from the Next.js app running against `web/lib/devMock.ts`.
+- `tests/conftest.py` — puts the repository root on `sys.path` so the suite runs
+  from `tests/` while the modules stay flat at the root.
+- Per-directory `README.md` files for `eval/`, `tests/`, `scripts/`,
+  `experiments/`, `data/`, `models/`, and `migrations/`.
+
+### Changed
+- `eval/` — the evaluation harnesses (`stress_test.py`, `stress_test_base.py`,
+  `weight_sweep.py`, `cocitation_weight_sweep.py`) moved out of the repository
+  root into their own directory. They import each other as siblings, so they
+  moved as a group and their imports are unchanged.
+- `tests/` — the three unit-test files moved out of the root.
+- `run_checks.sh` (v1.1) and `experiments/run_*.sh` — invocation paths updated
+  for the two moves above (`python stress_test.py` → `python eval/stress_test.py`,
+  `python test_score_degeneracy.py` → `python scripts/test_score_degeneracy.py`).
+  Every one of these scripts already `cd`s to the repository root first, so the
+  new paths resolve identically.
+- `docs/` — `ARCHITECTURE.md`, `OPERATIONS.md`, `DEPLOY.md` and `PRODUCT.md`
+  moved from the root into `docs/`. Five measurement write-ups were promoted
+  from the private decision log into `docs/research/`; three how-to documents
+  into `docs/guides/`.
+- `web/lib/supabase.ts` (v1.1) — the Supabase project URL and publishable key
+  were inlined in source as fallbacks. They are public-by-design values and
+  were never a security hole, but an inlined key cannot be rotated without a
+  code change and reads like a leak to anyone skimming the repository. Both now
+  come from the environment only, with a console warning when unset.
+  **Deployment note:** set `NEXT_PUBLIC_SUPABASE_URL` and
+  `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the hosting provider's environment, or
+  sign-in and search history will be disabled.
+- **Personal email removed from source.** A personal address was hard-coded as the
+  OpenAlex "polite pool" contact in `ingest.py`, `lookup_concepts.py`,
+  `scripts/currency_check.py`, `scripts/domain_pilot_ingest.py`,
+  `eval/cocitation_weight_sweep.py` and
+  `experiments/backfill_paper_metadata.py`. All six now read `OPENALEX_MAILTO`
+  from the environment. Leaving it unset is fine — OpenAlex requests still work,
+  just on the shared rate limit instead of the polite pool.
+- **Named researchers anonymised.** `experiments/match_fidelity_judge.py` (v1.2),
+  `experiments/prompt_sensitivity.py`, `verify_hook.py`,
+  `scripts/currency_check.py` and `migrations/008_add_provenance_and_logs.sql`
+  referenced real researchers by name as the subjects of private correspondence
+  ("gave an interesting-but-missed reply"). They are now "Expert A" / "Expert B" /
+  "Expert C". The method is the reusable part; the identities were not ours to
+  publish. **If you re-run `match_fidelity_judge.py`, update your local
+  `final10.json` to match the renamed calibration cases.**
+- `.gitignore` — rewritten and grouped by category; now also excludes local
+  agent tooling (`.claude/`, `.agents/`, `.superpowers/`, `.mcp.json`).
+
+### Removed
+- **Third-party personal data.** `CONTACT_TRACKER.md`, `CONTACT_candidates.csv`,
+  `CONTACT_candidates.xlsx`, `candidates.json`, `vet_professor.py`,
+  `run_vetter.sh`, `scripts/preflight_professors.py` and
+  `experiments/outreach_pipeline.py` held names, institutions and grant numbers
+  for named researchers. None of it belongs in a public repository.
+- **Vendored agent skills** — 468 tracked files under `.agents/` and
+  `web/.agents/` that were third-party tooling, not project source. They
+  dominated the file count and the language statistics.
+- **Fabricated testimonials** — `web/components/Testimonials.tsx` contained
+  invented endorsement quotes attributed to named people at real institutions.
+  The component was not imported by any page. Removed rather than kept as dead
+  code.
+- **Run artifacts and large binaries** — experiment output dumps
+  (`raw_cocit_*.json`, `*_results.json`, ~148 run/log/npz files), local SQLite
+  verdict databases, the vector cache, and two video files totalling 152 MB.
+  All regenerable; none is project source.
+- **Superseded code** — one-off cascade migration/backup/rollback scripts and
+  `frontend.html`, a single-file prototype superseded by `web/`.
+- `web/research/design-intelligence.md` — an 84 KB internal design research dump.
+
+### Security
+- The private repository's first commit contained a `.env` file with live
+  credentials. Those keys have been rotated. This repository starts from a
+  clean history and has never contained them.

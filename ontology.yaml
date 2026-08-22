@@ -1,0 +1,44 @@
+# ontology.yaml — Puzzle v2 controlled vocabulary (SINGLE SOURCE OF TRUTH)
+#
+# Governance (see ONTOLOGY_V2_INTEGRATION_OUTLINE_2026-06-28.md):
+#   - This file holds ONLY the small managed vocab. pass3, server (FAC), and the judge all import it.
+#   - MANAGED (closed, here): relation_types, topologies, dynamics, signs.
+#   - UNMANAGED (open, free-form, NEVER enumerated): entities and activity verbs. That openness is the
+#     breadth lever; enumerating them is how v1 collapsed 5,265 papers into 18 phrases.
+#   - Any change here must bump 'version', then re-run the judge + regression_flag_cases.json; ship only
+#     if the judge GOOD-rate holds/improves.
+#
+# Grounding: relation_types = Hope et al. NAACL 2021; topologies = Ross; dynamics = complexity lexicon
+#            (Santa Fe / Cascade Institute); activities = MDC "activities".
+
+version: "0.1.0"
+
+# Hope et al.'s two coarse mechanism relations (directed, over free-form entity spans).
+relation_types:
+  - direct_mechanism      # an activity/function an entity performs (e.g. "protein binds virus")
+  - indirect_influence    # an influence/association/effect (e.g. "COVID-19 affects food prices")
+
+# Ross causal topology — the SHAPE of causation. Soft / multi-label at the graph level.
+topologies:
+  - mechanism   # fine-grained interlocking parts; spatial organization matters
+  - pathway     # linear route something flows/routes along
+  - cascade     # domino / snowball; trigger propagates and amplifies
+  - network     # effect spreads via connection topology (no single line)
+
+# Complexity-science dynamics — the BEHAVIOR over time. Soft / multi-label.
+dynamics:
+  - threshold         # holds steady then tips past a critical point
+  - positive_feedback # self-amplifying / runaway
+  - negative_feedback # self-correcting / returns to setpoint
+  - oscillation       # cycles around a stable point
+  - phase_transition  # global change of state
+  - none              # no salient temporal dynamics
+
+# Edge sign (promotes / inhibits / unspecified).
+signs:
+  - "+"
+  - "-"
+  - none
+
+# NOTE: entities and activities are intentionally NOT listed. They are free-form. Sub-resolution within
+# these axes comes from data-driven clustering (Phase 4), not by adding terms here.

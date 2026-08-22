@@ -1,0 +1,47 @@
+.stagePinned {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+}
+
+.wrapReduced {
+  position: relative;
+  padding: 40px 0;
+}
+
+.dots {
+  position: fixed;
+  right: clamp(20px, 4vw, 48px);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(236, 220, 190, 0.32);
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: background 300ms ease, transform 300ms ease;
+}
+
+.dot:hover {
+  background: rgba(236, 220, 190, 0.55);
+}
+
+.dotActive {
+  background: #ecdcbe;
+  transform: scale(1.5);
+}
+
+@media (max-width: 768px) {
+  .dots {
+    right: 16px;
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "economics": {
+    "model_file": "economics_bge-large.joblib",
+    "embedding": "bge-large",
+    "dim": 1024,
+    "n": 681,
+    "pos": 195,
+    "neg": 486,
+    "threshold": 0.36,
+    "target_recall": 0.95,
+    "cv_recall_at_threshold": 0.954,
+    "cv_reject_rate_at_threshold": 0.488,
+    "cv_auc": 0.938,
+    "trained_at": "2026-07-06T18:18:53"
+  },
+  "materials_science": {
+    "model_file": "materials_science_bge-large.joblib",
+    "embedding": "bge-large",
+    "dim": 1024,
+    "n": 1224,
+    "pos": 196,
+    "neg": 1028,
+    "threshold": 0.43,
+    "target_recall": 0.95,
+    "cv_recall_at_threshold": 0.954,
+    "cv_reject_rate_at_threshold": 0.685,
+    "cv_auc": 0.964,
+    "trained_at": "2026-07-06T18:18:53"
+  },
+  "mechanical_engineering": {
+    "model_file": "mechanical_engineering_bge-large.joblib",
+    "embedding": "bge-large",
+    "dim": 1024,
+    "n": 1540,
+    "pos": 180,
+    "neg": 1360,
+    "threshold": 0.29,
+    "target_recall": 0.95,
+    "cv_recall_at_threshold": 0.95,
+    "cv_reject_rate_at_threshold": 0.601,
+    "cv_auc": 0.936,
+    "trained_at": "2026-07-06T18:18:53"
+  }
+}

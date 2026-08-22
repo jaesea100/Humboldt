@@ -1,0 +1,184 @@
+/* ================================================
+   CTA SECTION — star-map canvas, full-bleed
+   ================================================ */
+
+.section {
+  position: relative;
+  width: 100%;
+  height: 115vh;
+  background: #0D0A05;
+  overflow: hidden;
+}
+
+/* Canvas fills the whole section as background */
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ── Paper-count info panel ───────────────────── */
+
+.infoPanel {
+  position: absolute;
+  bottom: 40px;
+  left: 44px;
+  pointer-events: none;
+  transition: opacity 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+  min-width: 190px;
+}
+
+/* ── CTA text overlay (floats over right side) ── */
+
+.right {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44%;
+  padding: 0 64px 0 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  /* Atmospheric dark gradient — darkest at the right edge, bleeds into transparency */
+  background: radial-gradient(
+    ellipse 120% 100% at 108% 50%,
+    rgba(13,10,5,0.93) 18%,
+    rgba(13,10,5,0.66) 50%,
+    transparent 76%
+  );
+  /* Pass drag / hover events through to the canvas underneath */
+  pointer-events: none;
+}
+
+/* Re-enable only for the actionable button */
+.cta {
+  pointer-events: auto;
+}
+
+/* ── Typography ───────────────────────────────── */
+
+/* ── Stat blocks ──────────────────────────────────────────── */
+
+.stats {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 32px;
+  margin: 0 0 0;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.divider {
+  width: 100%;
+  height: 1px;
+  background: #3D3228;
+  margin: 24px 0;
+}
+
+.statNum {
+  font-family: var(--font-serif);
+  font-size: 48px;
+  font-weight: 400;
+  line-height: 1.0;
+  color: #F7F3EE;
+  margin: 0 0 4px;
+}
+
+.statNumAmber {
+  color: #B8924A;
+}
+
+.statLabel {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #B0A090;
+  margin: 0 0 20px;
+}
+
+.statLabel:last-child {
+  margin-bottom: 0;
+}
+
+.heading {
+  font-family: var(--font-serif);
+  font-size: 56px;
+  font-weight: 400;
+  line-height: 1.0;
+  color: #F7F3EE;
+  margin: 0 0 32px;
+}
+
+.body {
+  font-family: var(--font-inter, sans-serif);
+  font-size: 16px;
+  font-weight: 300;
+  line-height: 1.8;
+  color: #B0A090;
+  max-width: 340px;
+  margin: 0 0 48px;
+}
+
+.cta {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: #2A2018;
+  background: #B8924A;
+  border-radius: 2.5rem;
+  padding: 14px 32px;
+  margin-bottom: 24px;
+  transition: background 0.2s ease;
+}
+
+.cta:hover {
+  background: #C9A45A;
+}
+
+/* ── Mobile ───────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .right {
+    width: 100%;
+    top: auto;
+    bottom: 0;
+    transform: none;
+    align-items: flex-start;
+    text-align: left;
+    padding: 60px 24px 48px;
+    background: linear-gradient(to top, rgba(13,10,5,0.96) 40%, transparent 100%);
+  }
+
+  .heading {
+    font-size: 36px;
+  }
+
+  .body {
+    font-size: 15px;
+  }
+
+  .stats {
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+
+  .infoPanel {
+    top: 24px;
+    bottom: auto;
+    left: 24px;
+  }
+}

@@ -1,0 +1,325 @@
+.wrapper {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  background: #F7F3EE;
+}
+
+/* ─── Left rail ─────────────────────────────────── */
+
+.rail {
+  flex: 0 0 240px;
+  border-right: 1px solid #D0C4B0;
+  padding: 40px 32px;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  max-height: 100vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+.railSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.railHeading {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #B0A090;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #D0C4B0;
+  margin-bottom: 4px;
+}
+
+.railMeta {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: #2A2018;
+}
+
+.railCta {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #B8924A;
+  text-decoration: none;
+  transition: opacity 0.18s;
+}
+
+.railCta:hover {
+  opacity: 0.7;
+}
+
+.railCats {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.railCatLink {
+  display: block;
+  font-family: var(--font-inter);
+  font-size: 13px;
+  font-weight: 300;
+  color: #7A6A5A;
+  text-decoration: none;
+  padding: 5px 0;
+  border-bottom: 1px solid transparent;
+  transition: color 0.18s, border-color 0.18s;
+}
+
+.railCatLink:hover {
+  color: #2A2018;
+  border-bottom-color: #D0C4B0;
+}
+
+.railBody {
+  font-family: var(--font-inter);
+  font-size: 13px;
+  font-weight: 300;
+  line-height: 1.65;
+  color: #7A6A5A;
+}
+
+.railForm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.railInput {
+  width: 100%;
+  background: transparent;
+  border: 1px solid #D0C4B0;
+  border-radius: 2px;
+  padding: 8px 12px;
+  font-family: var(--font-inter);
+  font-size: 12px;
+  font-weight: 300;
+  color: #2A2018;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.railInput::placeholder {
+  color: #B0A090;
+  font-style: italic;
+  font-family: var(--font-serif);
+}
+
+.railInput:focus {
+  border-color: #B8924A;
+}
+
+.railSubmit {
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #F7F3EE;
+  background: #2A2018;
+  border: none;
+  border-radius: 2px;
+  padding: 10px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.railSubmit:hover {
+  background: #3d3020;
+}
+
+/* ─── Main card grid ─────────────────────────────── */
+
+.main {
+  flex: 1;
+  padding: 40px 40px;
+  min-width: 0;
+}
+
+.mainLabel {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #B0A090;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #D0C4B0;
+  margin-bottom: 32px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0;
+}
+
+.card {
+  border-bottom: 1px solid #D0C4B0;
+  border-right: 1px solid #D0C4B0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Remove right border from every second card */
+.card:nth-child(2n) {
+  border-right: none;
+}
+
+/* Remove bottom border from last two cards */
+.card:nth-last-child(-n + 2) {
+  border-bottom: none;
+}
+
+.cardImgWrap {
+  display: block;
+  width: 100%;
+  height: 190px;
+  overflow: hidden;
+  flex-shrink: 0;
+  border-bottom: 1px solid #D0C4B0;
+}
+
+.cardImgWrap img {
+  transition: transform 0.5s ease;
+}
+
+.cardImgWrap:hover img {
+  transform: scale(1.03);
+}
+
+.cardBody {
+  padding: 24px 24px 28px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.cardCategory {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #B0A090;
+  margin-bottom: 10px;
+}
+
+.cardTitle {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.3;
+  margin-bottom: 10px;
+}
+
+.cardTitleLink {
+  color: #2A2018;
+  text-decoration: none;
+  transition: opacity 0.18s;
+}
+
+.cardTitleLink:hover {
+  opacity: 0.65;
+}
+
+.cardFields {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #B0A090;
+  font-style: normal;
+  margin-bottom: 12px;
+}
+
+.cardExcerpt {
+  font-family: var(--font-inter);
+  font-size: 14px;
+  font-weight: 300;
+  line-height: 1.65;
+  color: #7A6A5A;
+  margin-bottom: 16px;
+
+  /* Two-line ellipsis — mirrors Paris Review's dotdotdot */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cardSimilarity {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: #B0A090;
+  margin-top: auto;
+}
+
+.similarityNum {
+  color: #B8924A;
+  font-size: 11px;
+}
+
+/* ─── Mobile ─────────────────────────────────────── */
+
+@media (max-width: 900px) {
+  .wrapper {
+    flex-direction: column;
+  }
+
+  .rail {
+    flex: none;
+    position: static;
+    max-height: none;
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid #D0C4B0;
+    padding: 32px 24px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 32px;
+  }
+
+  .railSection {
+    flex: 1 1 180px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .card:nth-child(2n) {
+    border-right: none;
+  }
+
+  .card:nth-last-child(-n + 2) {
+    border-bottom: 1px solid #D0C4B0;
+  }
+
+  .card:last-child {
+    border-bottom: none;
+  }
+
+  .main {
+    padding: 32px 24px;
+  }
+}

@@ -1,0 +1,218 @@
+/* Sign-in modal — matches the /app dark "World's Fair" aesthetic. */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(8, 12, 16, 0.66);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: lgFade 240ms ease forwards;
+}
+
+.card {
+  position: relative;
+  width: 100%;
+  max-width: 380px;
+  padding: 40px 34px 30px;
+  border-radius: 16px;
+  background: #0d1218;
+  border: 1px solid rgba(247, 243, 238, 0.12);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  animation: lgCardIn 420ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+
+/* warm glow bleeding in from the top, echoing the homepage blobs */
+.card::before {
+  content: "";
+  position: absolute;
+  top: -120px;
+  left: 50%;
+  width: 320px;
+  height: 220px;
+  transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgba(158, 138, 92, 0.22), rgba(92, 158, 150, 0.08), transparent 70%);
+  pointer-events: none;
+  animation: lgGlow 9s ease-in-out infinite alternate;
+}
+
+.close {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  width: 28px;
+  height: 28px;
+  font-size: 18px;
+  line-height: 1;
+  color: rgba(247, 243, 238, 0.5);
+  border-radius: 50%;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+.close:hover { color: #f7f3ee; background: rgba(247, 243, 238, 0.08); }
+
+/* 2026-06-18: tracking loosened from 0.16em → 0.04em to match the mixed-case
+   "Humboldt" serif wordmark now used in the header and home sidebar. */
+.wordmark {
+  position: relative;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 30px;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: #f7f3ee;
+  margin-bottom: 6px;
+}
+
+.sub {
+  position: relative;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+  color: rgba(247, 243, 238, 0.45);
+  margin-bottom: 24px;
+}
+
+.providers {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.oauth {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(247, 243, 238, 0.22);
+  background: rgba(247, 243, 238, 0.04);
+  color: #f7f3ee;
+  font-family: var(--font-sans, sans-serif);
+  font-size: 14px;
+  transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.oauth:hover {
+  background: rgba(247, 243, 238, 0.09);
+  border-color: rgba(247, 243, 238, 0.4);
+  transform: translateY(-1px);
+}
+.oauth:active { transform: translateY(0) scale(0.99); }
+.oauth:disabled { opacity: 0.5; cursor: default; transform: none; }
+.oauth svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+.divider {
+  position: relative;
+  text-align: center;
+  margin: 20px 0 16px;
+  border-top: 1px solid rgba(247, 243, 238, 0.12);
+}
+.dividerText {
+  position: relative;
+  top: -9px;
+  background: #0d1218;
+  padding: 0 12px;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: rgba(247, 243, 238, 0.4);
+}
+
+.field {
+  width: 100%;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(247, 243, 238, 0.18);
+  background: rgba(247, 243, 238, 0.05);
+  color: #f7f3ee;
+  font-family: var(--font-inter, sans-serif);
+  font-size: 14px;
+  outline: none;
+  transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.field::placeholder { color: rgba(247, 243, 238, 0.34); }
+.field:focus {
+  background: rgba(247, 243, 238, 0.09);
+  border-color: rgba(92, 158, 150, 0.6);
+  box-shadow: 0 0 0 3px rgba(92, 158, 150, 0.12);
+}
+
+.submit {
+  width: 100%;
+  padding: 12px 16px;
+  margin-top: 2px;
+  border-radius: 10px;
+  background: #f7f3ee;
+  color: #0d1218;
+  font-family: var(--font-sans, sans-serif);
+  font-size: 14px;
+  font-weight: 600;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+}
+.submit:hover { transform: translateY(-1px); }
+.submit:active { transform: scale(0.98); }
+.submit:disabled { opacity: 0.6; }
+
+.msg {
+  text-align: center;
+  font-size: 13px;
+  color: rgba(247, 243, 238, 0.75);
+  margin: 12px 0 0;
+}
+
+/* 2026-06-18: live password-policy checklist (signup). */
+.pwHints {
+  list-style: none;
+  margin: -2px 0 10px;
+  padding: 0 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.pwHints li {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  transition: color 0.2s ease;
+}
+.pwBad { color: rgba(247, 243, 238, 0.4); }
+.pwOk  { color: #8FB7A6; }
+
+.toggle {
+  display: block;
+  width: 100%;
+  text-align: center;
+  margin-top: 16px;
+  color: rgba(247, 243, 238, 0.55);
+  font-family: var(--font-sans, sans-serif);
+  font-size: 13px;
+  transition: color 0.2s ease;
+}
+.toggle:hover { color: #f7f3ee; }
+
+@keyframes lgFade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes lgCardIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes lgGlow {
+  from { opacity: 0.7; transform: translateX(-50%) scale(1); }
+  to   { opacity: 1;   transform: translateX(-50%) scale(1.12); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop, .card, .card::before { animation: none; }
+  .oauth, .submit { transition: background 0.2s ease, border-color 0.2s ease; }
+}

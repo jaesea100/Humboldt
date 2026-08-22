@@ -1,0 +1,58 @@
+# ── Secrets ──────────────────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+web/.env.local
+*.local.md
+
+# ── Python ───────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+venv/
+.venv/
+.pytest_cache/
+.mypy_cache/
+
+# ── Node / Next.js ───────────────────────────────────────────────────────────
+node_modules/
+web/.next/
+web/out/
+.vercel/
+
+# ── Model weights and vector caches (regenerable, large) ─────────────────────
+*.pt
+*.npz
+*.npy
+data/relevance_gate_cache/
+
+# ── Local databases and run artifacts (regenerable; not project source) ──────
+*.sqlite
+*.log
+stress_*.json
+stress_*.csv
+checks_*.json
+checks_*.csv
+qab_*.json
+qab_*.csv
+ab_*.json
+ab_*.csv
+srv_*.log
+*_results.json
+*_backup_*.json
+domain_audit*.csv
+phrase_inventory_*.csv
+
+# ── Editor / OS ──────────────────────────────────────────────────────────────
+.DS_Store
+.idea/
+.vscode/
+*.swp
+~$*
+
+# ── Agent tooling (local dev aids, not part of the project) ──────────────────
+.claude/
+.agents/
+.superpowers/
+.mcp.json
+skills-lock.json

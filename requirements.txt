@@ -1,0 +1,10 @@
+supabase
+python-dotenv
+openai
+requests
+sentence-transformers
+fastapi
+uvicorn
+python-multipart
+flask
+flask-cors

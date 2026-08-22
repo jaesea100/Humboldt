@@ -1,0 +1,35 @@
+.wrapper {
+  width: 100%;
+  background: #E8E1D6;
+  border-top: 1px solid #C4B8A4;
+  border-bottom: 1px solid #C4B8A4;
+  padding: 26px 0;
+  overflow: hidden;
+}
+
+.track {
+  display: flex;
+  white-space: nowrap;
+  animation: marquee 36s linear infinite;
+}
+
+/* Pause on hover for accessibility */
+.wrapper:hover .track {
+  animation-play-state: paused;
+}
+
+.content {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #7A6858;
+  padding-right: 0;
+}
+
+@keyframes marquee {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}

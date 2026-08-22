@@ -1,0 +1,27 @@
+# Security headers for the static Humboldt build (Netlify / Cloudflare Pages).
+# Files in web/public/ are copied to out/ on `next build`, and Netlify/Cloudflare
+# Pages read this `_headers` file from the deploy root.
+#
+# 2026-06-18 — SECURITY_AUDIT_AND_PROMPT.md P1 #6.
+# WHY a CSP for a localStorage token: if the token sits in localStorage, the only
+# realistic way to steal it is injected JavaScript (XSS). This CSP is the actual
+# mitigation: object-src/base-uri/frame-ancestors close common vectors, and
+# connect-src + img-src restrict where ANY script (even an injected one) may send
+# data — so an exfiltration attempt to an attacker domain is blocked.
+#
+# NOTE on script-src 'unsafe-inline': this is a Next.js *static export* (no server
+# runtime), so the framework emits inline hydration scripts and we can't use
+# per-request nonces. 'unsafe-inline' is therefore required for the app to boot.
+# It weakens script-level protection, but the connect-src/img-src lockdown still
+# blocks token exfiltration. To remove 'unsafe-inline' you'd need an SSR/edge
+# runtime (then switch to nonces) — tracked as P3 #12 in the audit.
+#
+# IMPORTANT: if you change the backend origin (NEXT_PUBLIC_API_URL) or Supabase
+# project, update connect-src below to match, or live calls will be blocked.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com; font-src 'self' data:; connect-src 'self' https://emaurudvdumnzyiyujvw.supabase.co wss://emaurudvdumnzyiyujvw.supabase.co https://puzzle-production-25f3.up.railway.app; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+  Permissions-Policy: camera=(), microphone=(), geolocation=()

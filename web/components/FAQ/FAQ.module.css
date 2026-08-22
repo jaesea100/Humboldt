@@ -1,0 +1,141 @@
+/* ================================================
+   FAQ — accordion, light background
+   ================================================ */
+
+.section {
+  width: 100%;
+  background: #F7F3EE;
+  padding: 120px 0;
+  box-sizing: border-box;
+}
+
+.inner {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 80px;
+}
+
+/* ── Entrance ─────────────────────────────────── */
+
+.titleBlock,
+.item {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 600ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 600ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.visible {
+  opacity: 1 !important;
+  transform: translateY(0) !important;
+}
+
+/* ── Heading ──────────────────────────────────── */
+
+.titleBlock {
+  margin-bottom: 64px;
+}
+
+.heading {
+  font-family: var(--font-serif);
+  font-size: 42px;
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  color: #2A2018;
+  margin: 0;
+}
+
+/* ── List ─────────────────────────────────────── */
+
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Item ─────────────────────────────────────── */
+
+.item {
+  display: flex;
+  flex-direction: column;
+}
+
+.question {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  background: none;
+  border: none;
+  padding: 28px 0;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+}
+
+.questionText {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: #2A2018;
+  flex: 1;
+}
+
+.icon {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 300;
+  color: #B8924A;
+  flex-shrink: 0;
+  line-height: 1.3;
+  transition: transform 0.2s ease;
+  user-select: none;
+}
+
+/* ── Answer ───────────────────────────────────── */
+
+.answer {
+  overflow: hidden;
+  transition: max-height 380ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.answerText {
+  font-family: var(--font-inter, sans-serif);
+  font-size: 15px;
+  font-weight: 300;
+  line-height: 1.8;
+  color: #7A6858;
+  margin: 0 0 28px;
+  max-width: 680px;
+}
+
+.rule {
+  height: 1px;
+  background: #D5C9B6;
+}
+
+/* ── Mobile ───────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .section {
+    padding: 80px 0;
+  }
+
+  .inner {
+    padding: 0 24px;
+  }
+
+  .heading {
+    font-size: 32px;
+  }
+
+  .questionText {
+    font-size: 17px;
+  }
+
+  .titleBlock {
+    margin-bottom: 48px;
+  }
+}

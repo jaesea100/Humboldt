@@ -1,0 +1,593 @@
+/* ── Root ─────────────────────────────────────────────────────────────────── */
+
+.root {
+  border: 1px solid #E8E0D4;
+  border-radius: 10px;
+  margin-top: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #FDFCFA;
+  animation: fadeIn 0.25s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.rootFs {
+  position: fixed !important;
+  inset: 0;
+  z-index: 400;
+  border-radius: 0;
+  margin: 0;
+}
+
+.rootFloat {
+  position: fixed !important;
+  width: 300px;
+  max-height: 340px;
+  z-index: 500;
+  margin: 0;
+  border-radius: 11px;
+  box-shadow:
+    0 4px 16px rgba(0,0,0,0.12),
+    0 12px 40px rgba(0,0,0,0.10),
+    0 0 0 1px rgba(180,150,110,0.18);
+  animation: floatIn 0.2s cubic-bezier(0.34,1.3,0.64,1);
+}
+
+@keyframes floatIn {
+  from { opacity: 0; transform: scale(0.95) translateY(4px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* ── Header ───────────────────────────────────────────────────────────────── */
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px 8px 12px;
+  background: #FFFFFF;
+  border-bottom: 1px solid #EDE8E0;
+  flex-shrink: 0;
+  color: #52525B;
+}
+
+.headerFloat {
+  cursor: grab;
+  user-select: none;
+}
+
+.headerFloat:active { cursor: grabbing; }
+
+.headerTitle {
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #3F3F46;
+  flex: 1;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.iconBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background: none;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  color: #71717A;
+  transition: background 0.12s, color 0.12s;
+}
+
+.iconBtn:hover {
+  background: #F4F4F5;
+  color: #18181B;
+}
+
+/* ── Canvas viewport ──────────────────────────────────────────────────────── */
+
+.viewport {
+  overflow: hidden;
+  position: relative;
+  cursor: default;
+  /* Parchment grid — position/size updated via inline style for pan/zoom alignment */
+  background-color: #F5EDE0;
+  background-image:
+    linear-gradient(rgba(175, 145, 100, 0.11) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(175, 145, 100, 0.11) 1px, transparent 1px);
+  transition: height 0.35s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s;
+}
+
+.rootFs .viewport {
+  flex: 1;
+  height: auto !important;
+}
+
+/* Tool cursors */
+.vpPan  { cursor: grab !important; }
+.vpPan:active { cursor: grabbing !important; }
+.vpDraw { cursor: crosshair !important; }
+.vpNote { cursor: cell !important; }
+
+/* Drop highlight */
+.vpDrop {
+  box-shadow: inset 0 0 0 2px #B8924A;
+}
+
+/* ── World ────────────────────────────────────────────────────────────────── */
+
+.world {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* ── Nodes ────────────────────────────────────────────────────────────────── */
+
+.node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  user-select: none;
+  touch-action: none;
+}
+
+/* Query / center node */
+.nodeQuery {
+  width: 190px;
+  cursor: default;
+}
+
+.queryInner {
+  background: linear-gradient(145deg, #1C1408 0%, #2A1E0A 100%);
+  border-radius: 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(184,146,74,0.3);
+  box-shadow:
+    0 2px 8px rgba(0,0,0,0.22),
+    0 4px 18px rgba(0,0,0,0.16),
+    inset 0 1px 0 rgba(184,146,74,0.15);
+}
+
+.queryLabel {
+  font-family: var(--font-sans), 'Inter', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #F5E8CC;
+  text-align: center;
+  letter-spacing: 0.01em;
+}
+
+/* Paper node */
+.nodePaper {
+  width: 162px;
+  cursor: grab;
+}
+
+.nodePaper:active { cursor: grabbing; }
+
+.paperInner {
+  background: #FEFCF8;
+  border: 1px solid rgba(184,146,74,0.22);
+  border-radius: 9px;
+  padding: 10px 26px 10px 11px;
+  position: relative;
+  box-shadow:
+    0 1px 2px rgba(120,80,20,0.06),
+    0 2px 8px rgba(120,80,20,0.07);
+  transition: box-shadow 0.18s, border-color 0.18s;
+}
+
+.nodePaper:hover .paperInner {
+  border-color: rgba(184,146,74,0.45);
+  box-shadow:
+    0 2px 6px rgba(120,80,20,0.10),
+    0 4px 14px rgba(120,80,20,0.09);
+}
+
+/* Selected (expanded) state */
+.paperInnerSelected {
+  border-color: rgba(184,146,74,0.6) !important;
+  box-shadow:
+    0 3px 10px rgba(120,80,20,0.13),
+    0 6px 20px rgba(120,80,20,0.10) !important;
+}
+
+.paperTitle {
+  font-family: var(--font-sans), 'Inter', system-ui, sans-serif;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #1A1208;
+  margin: 0;
+}
+
+/* ── Expanded detail section ── */
+.paperExpanded {
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(184,146,74,0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: expandIn 0.18s ease;
+}
+
+@keyframes expandIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.paperExpandedMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.paperFieldBadge {
+  font-family: var(--font-mono), monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #6B4F1A;
+  background: rgba(184,146,74,0.12);
+  border: 1px solid rgba(184,146,74,0.25);
+  border-radius: 3px;
+  padding: 1px 5px;
+}
+
+.paperYearBadge {
+  font-family: var(--font-mono), monospace;
+  font-size: 8.5px;
+  color: #8A7050;
+  letter-spacing: 0.04em;
+}
+
+.paperCrossTag {
+  font-family: var(--font-mono), monospace;
+  font-size: 8px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #B8924A;
+  background: rgba(184,146,74,0.08);
+  border: 1px solid rgba(184,146,74,0.2);
+  border-radius: 3px;
+  padding: 1px 5px;
+}
+
+.paperMechs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.paperMechChip {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 9px;
+  color: #5C4620;
+  background: #F0E8D4;
+  border-radius: 3px;
+  padding: 2px 5px;
+  line-height: 1.2;
+}
+
+.paperWhyText {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 9.5px;
+  line-height: 1.55;
+  color: #6B5530;
+  margin: 0;
+  opacity: 0.9;
+}
+
+.paperScoreRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-top: 2px;
+}
+
+.paperScoreLabel {
+  font-family: var(--font-mono), monospace;
+  font-size: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #A08040;
+}
+
+.paperScoreNum {
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  font-weight: 600;
+  color: #B8924A;
+  letter-spacing: 0.03em;
+}
+
+.paperRemove {
+  position: absolute;
+  top: 6px;
+  right: 5px;
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  color: #C8B890;
+  opacity: 0;
+  transition: opacity 0.12s, background 0.12s, color 0.12s;
+  padding: 0;
+}
+
+.nodePaper:hover .paperRemove { opacity: 1; }
+.paperRemove:hover { background: #FEE2E2; color: #EF4444; }
+
+/* Note node */
+.nodeNote {
+  width: 218px;
+  cursor: grab;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,0.09)) drop-shadow(0 6px 18px rgba(0,0,0,0.07));
+  transition: filter 0.2s;
+}
+
+.nodeNote:active { cursor: grabbing; }
+
+.nodeNote:hover {
+  filter: drop-shadow(0 4px 12px rgba(0,0,0,0.12)) drop-shadow(0 10px 28px rgba(0,0,0,0.09));
+}
+
+.noteCard {
+  background: linear-gradient(168deg, #FFFEF7 0%, #FFFCEC 100%);
+  border: 1px solid rgba(184,146,74,0.18);
+  border-radius: 10px;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Amber header strip */
+.noteStrip {
+  height: 34px;
+  background: linear-gradient(110deg, #C8843A 0%, #B8924A 55%, #CBA060 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 0 12px;
+}
+
+/* Grip lines */
+.noteGrip {
+  display: flex;
+  flex-direction: column;
+  gap: 3.5px;
+}
+
+.noteGrip span {
+  display: block;
+  width: 18px;
+  height: 1.5px;
+  background: rgba(255,255,255,0.45);
+  border-radius: 1px;
+}
+
+/* Delete button on strip */
+.noteDeleteBtn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.12);
+  border: 1px solid rgba(255,255,255,0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: rgba(255,255,255,0.75);
+  opacity: 0;
+  transition: opacity 0.15s, background 0.12s, color 0.12s;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.nodeNote:hover .noteDeleteBtn { opacity: 1; }
+.noteDeleteBtn:hover {
+  background: rgba(239,68,68,0.75);
+  border-color: rgba(239,68,68,0.5);
+  color: #FFFFFF;
+}
+
+/* Textarea body */
+.noteBody {
+  display: block;
+  width: 100%;
+  min-height: 92px;
+  background: none;
+  border: none;
+  outline: none;
+  resize: none;
+  padding: 11px 13px 24px;
+  font-family: var(--font-sans), 'Inter', system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #3A2E0A;
+  box-sizing: border-box;
+  caret-color: #B8924A;
+}
+
+.noteBody::placeholder {
+  color: rgba(160,120,50,0.38);
+  font-style: italic;
+}
+
+/* Folded bottom-right corner */
+.noteCornerFold {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 22px;
+  height: 22px;
+  background: linear-gradient(225deg, #E2C880 50%, transparent 50%);
+  border-top-left-radius: 4px;
+  opacity: 0.7;
+}
+
+/* Dragging state */
+.nodeDragging {
+  opacity: 0.82;
+  z-index: 100;
+}
+
+.nodeDragging .paperInner,
+.nodeDragging .queryInner {
+  box-shadow: 0 8px 28px rgba(0,0,0,0.18);
+}
+
+/* ── Drop zone (shown only while dragging a result) ──────────────────────── */
+
+.dropZone {
+  position: absolute;
+  inset: 6px;
+  border-radius: 8px;
+  border: 2px dashed rgba(184,146,74,0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  animation: dzFade 1.6s ease-in-out infinite alternate;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.dropZoneActive {
+  border-color: rgba(184,146,74,0.75);
+  background: rgba(184,146,74,0.06);
+  animation: none;
+}
+
+@keyframes dzFade {
+  from { opacity: 0.65; }
+  to   { opacity: 1; }
+}
+
+.dropZoneContent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  transition: transform 0.2s;
+}
+
+.dropZoneActive .dropZoneContent {
+  transform: scale(1.04);
+}
+
+.dropZoneRing {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: rgba(184,146,74,0.1);
+  border: 2px solid rgba(184,146,74,0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #B8924A;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.dropZoneActive .dropZoneRing {
+  background: rgba(184,146,74,0.18);
+  border-color: rgba(184,146,74,0.55);
+}
+
+.dropZoneText {
+  font-family: var(--font-sans), 'Inter', system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 650;
+  color: #B8924A;
+  letter-spacing: 0.01em;
+}
+
+.dropZoneSub {
+  font-family: var(--font-mono), monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(184,146,74,0.55);
+  margin-top: -4px;
+}
+
+/* ── Toolbar ──────────────────────────────────────────────────────────────── */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 10px;
+  background: #FFFFFF;
+  border-top: 1px solid #EDEDEB;
+  flex-shrink: 0;
+}
+
+.toolGroup {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.toolSep {
+  width: 1px;
+  height: 16px;
+  background: #E8E8E6;
+  margin: 0 4px;
+  flex-shrink: 0;
+}
+
+.toolBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  color: #52525B;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
+  transition: background 0.1s, color 0.1s;
+}
+
+.toolBtn:hover { background: #F4F4F5; color: #18181B; }
+
+.toolActive {
+  background: #18181B !important;
+  color: #FFFFFF !important;
+}
+
+.zoomLabel {
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  color: #71717A;
+  min-width: 34px;
+  text-align: center;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}

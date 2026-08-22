@@ -1,0 +1,3481 @@
+/* ================================================
+   /app — three-state product UI
+   ================================================ */
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* ── Blob animations ─────────────────────────────── */
+
+@keyframes blobA {
+  0%   { border-radius: 73% 27% 38% 62% / 49% 56% 44% 51%; transform: rotate(0deg) scale(1); }
+  25%  { border-radius: 41% 59% 71% 29% / 63% 38% 62% 37%; transform: rotate(90deg) scale(1.05); }
+  50%  { border-radius: 65% 35% 32% 68% / 38% 71% 29% 62%; transform: rotate(180deg) scale(0.97); }
+  75%  { border-radius: 28% 72% 53% 47% / 56% 31% 69% 44%; transform: rotate(270deg) scale(1.03); }
+  100% { border-radius: 73% 27% 38% 62% / 49% 56% 44% 51%; transform: rotate(360deg) scale(1); }
+}
+
+@keyframes blobB {
+  0%   { border-radius: 55% 45% 62% 38% / 44% 60% 40% 56%; transform: rotate(0deg) scale(1); }
+  33%  { border-radius: 70% 30% 40% 60% / 60% 42% 58% 40%; transform: rotate(120deg) scale(1.06); }
+  66%  { border-radius: 38% 62% 58% 42% / 72% 28% 64% 36%; transform: rotate(240deg) scale(0.95); }
+  100% { border-radius: 55% 45% 62% 38% / 44% 60% 40% 56%; transform: rotate(360deg) scale(1); }
+}
+
+@keyframes blobD {
+  0%   { border-radius: 48% 52% 36% 64% / 56% 44% 66% 34%; transform: rotate(0deg) scale(1); }
+  25%  { border-radius: 64% 36% 52% 48% / 40% 68% 32% 60%; transform: rotate(90deg) scale(0.96); }
+  50%  { border-radius: 36% 64% 70% 30% / 60% 40% 56% 44%; transform: rotate(180deg) scale(1.04); }
+  75%  { border-radius: 54% 46% 40% 60% / 34% 72% 44% 56%; transform: rotate(270deg) scale(0.98); }
+  100% { border-radius: 48% 52% 36% 64% / 56% 44% 66% 34%; transform: rotate(360deg) scale(1); }
+}
+
+/* ── Shell ───────────────────────────────────────── */
+
+.shell {
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  overflow: hidden;
+  background: #FFFFFF;
+}
+
+.shellDark {
+  background: #080C10;
+}
+
+/* ── Persistent header ───────────────────────────── */
+
+.appHeader {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 52px;
+  padding: 0 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 100;
+  /* Dark by default — matches the empty/canvas state */
+  background: transparent;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  transition: background 500ms cubic-bezier(0.4,0,0.2,1),
+              border-color 500ms cubic-bezier(0.4,0,0.2,1);
+}
+
+/* Light variant — active once user starts searching */
+.appHeaderLight {
+  background: #FFFFFF;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+}
+
+.appHeaderWordmark {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-style: normal;
+  letter-spacing: 0.04em;
+  /* Warm white on dark canvas */
+  color: #F7F3EE;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: color 500ms cubic-bezier(0.4,0,0.2,1);
+}
+
+.appHeaderWordmark:hover { opacity: 0.7; }
+
+/* Wordmark goes black when header is light */
+.appHeaderLight .appHeaderWordmark {
+  color: #1A1A1A;
+}
+
+.appHeaderLight .appHeaderWordmark:hover { opacity: 1; color: #080C10; }
+
+.appHeaderLinks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.appHeaderLink {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(247, 243, 238, 0.4);
+  text-decoration: none;
+  transition: color 500ms cubic-bezier(0.4,0,0.2,1);
+}
+
+.appHeaderLink:hover { color: rgba(247, 243, 238, 0.75); }
+
+.appHeaderLight .appHeaderLink {
+  color: #B0A090;
+}
+
+.appHeaderLight .appHeaderLink:hover { color: #7A6A5A; }
+
+.appHeaderDot {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: rgba(247, 243, 238, 0.25);
+  user-select: none;
+  transition: color 500ms cubic-bezier(0.4,0,0.2,1);
+}
+
+.appHeaderLight .appHeaderDot {
+  color: #B0A090;
+  opacity: 0.5;
+}
+
+/* ── Canvas layer ────────────────────────────────── */
+
+.canvasLayer {
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+}
+
+/* ── Blobs ───────────────────────────────────────── */
+
+.blobs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.blob {
+  position: absolute;
+  will-change: border-radius, transform;
+  filter: blur(40px);
+}
+
+.blobAmber {
+  width: 280px; height: 280px;
+  background: rgba(243, 244, 246, 0.05);
+  bottom: 12%; left: 8%;
+  animation: blobA 22s ease-in-out 0s infinite;
+}
+
+.blobTeal {
+  width: 220px; height: 220px;
+  background: rgba(92, 158, 150, 0.08);
+  top: 8%; right: 10%;
+  animation: blobB 26s ease-in-out -6s infinite;
+}
+
+.blobGold {
+  width: 240px; height: 240px;
+  background: rgba(158, 138, 92, 0.10);
+  bottom: 8%; right: 8%;
+  animation: blobD 30s ease-in-out -10s infinite;
+}
+
+/* ── Empty overlay ───────────────────────────────── */
+
+.emptyOverlay {
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: 10;
+  overflow: hidden;
+  animation: fadeIn 300ms ease forwards;
+  pointer-events: none;
+}
+
+/* 2026-06-18: prompt block. Previously this sat at 58vh + 36px with no height
+   cap, so on shorter viewports the Retrieval/Results controls and the suggestion
+   pills overflowed the bottom and were clipped by `.emptyOverlay { overflow:
+   hidden }` — the "bad cropping". Now: anchored a little higher (+20px), capped
+   to the space between the greeting and the viewport bottom, and given an
+   internal scroll fallback so nothing is ever clipped. Inner spacing is tightened
+   below so it fits without scrolling on a normal laptop. */
+.emptyGroup {
+  position: absolute;
+  top: calc(var(--humboldt-text-bottom, 58vh) + 20px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  max-width: 680px;
+  max-height: calc(100vh - var(--humboldt-text-bottom, 58vh) - 44px);
+  padding: 0 32px 16px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  transition: left 300ms cubic-bezier(0.23, 1, 0.32, 1);
+  pointer-events: auto;
+  /* hide the fallback scrollbar so it doesn't break the minimal look */
+  scrollbar-width: none;
+}
+.emptyGroup::-webkit-scrollbar { display: none; }
+
+/* ── Search bar ──────────────────────────────────── */
+
+.searchWrap {
+  width: 100%;
+  transition: box-shadow 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.searchWrapFocused {
+  box-shadow: 0 0 0 1px rgba(243, 244, 246, 0.25), 0 8px 48px rgba(0, 0, 0, 0.55);
+}
+
+.searchWrap form {
+  display: flex;
+  align-items: stretch;
+}
+
+.searchInput {
+  flex: 1;
+  background: rgba(243, 244, 246, 0.07);
+  border: 1px solid rgba(243, 244, 246, 0.18);
+  border-right: none;
+  padding: 20px 22px;
+  font-family: var(--font-inter, sans-serif);
+  font-size: 16px;
+  font-weight: 300;
+  color: #F2F1EE;
+  outline: none;
+  caret-color: rgba(243, 244, 246, 0.9);
+  min-width: 0;
+  transition: background 0.35s ease, border-color 0.35s ease;
+}
+
+.searchInput::placeholder { color: rgba(243, 244, 246, 0.32); }
+
+.searchWrapFocused .searchInput {
+  background: rgba(243, 244, 246, 0.11);
+  border-color: rgba(243, 244, 246, 0.45);
+}
+
+.searchWrapFocused .searchBtn {
+  border-color: rgba(243, 244, 246, 0.45);
+}
+
+.searchBtn {
+  flex-shrink: 0;
+  width: 64px;
+  background: rgba(243, 244, 246, 0.07);
+  border: 1px solid rgba(243, 244, 246, 0.18);
+  border-left: none;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  color: rgba(243, 244, 246, 0.75);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s, border-color 0.35s ease, transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.searchBtn:hover { background: rgba(243, 244, 246, 0.12); }
+.searchBtn:active { transform: scale(0.92); transition: background 0.2s, border-color 0.35s ease, transform 80ms ease-in; }
+
+.searchCounter {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #B0A090;
+  margin: 12px 0 0;
+  text-align: center;
+}
+
+/* ── Suggest pills ───────────────────────────────── */
+
+.suggestPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.suggestPill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: rgba(243, 244, 246, 0.4);
+  background: transparent;
+  border: 1px solid rgba(243, 244, 246, 0.12);
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.suggestPill:hover {
+  color: rgba(243, 244, 246, 0.75);
+  border-color: rgba(243, 244, 246, 0.28);
+}
+.suggestPill:active { transform: scale(0.95); transition: color 0.2s, border-color 0.2s, transform 80ms ease-in; }
+
+/* ── Empty-screen retrieval + result-count controls (2026-06-13) ──
+   Dark-theme variant of the modeSeg control (the empty screen is on #080C10).
+   2026-06-18: each label+segment pair is now wrapped in `.emptyCtrlGroup` so the
+   two controls read as discrete units and wrap together (label never orphans
+   from its segment). Top margin reduced as part of the de-crop pass. */
+.emptyControls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-top: 14px;
+}
+.emptyCtrlGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.emptyCtrlLabel {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(243, 244, 246, 0.4);
+  white-space: nowrap;
+}
+.emptyCtrlSeg {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  background: rgba(243, 244, 246, 0.06);
+  border: 1px solid rgba(243, 244, 246, 0.10);
+  border-radius: 8px;
+}
+.emptyCtrlBtn {
+  height: 26px;
+  padding: 0 11px;
+  border: none;
+  background: none;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  color: rgba(243, 244, 246, 0.5);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.emptyCtrlBtn:hover { color: rgba(243, 244, 246, 0.85); }
+.emptyCtrlBtnActive {
+  background: rgba(243, 244, 246, 0.92);
+  color: #14181D;
+}
+.emptyCtrlBtnActive:hover { color: #14181D; }
+
+/* ── Home sidebar (2026-06-18 redesign) ───────────────────────────────────
+   Replaces the old `.prevSidebar` (history-only, top:52px, no account block).
+   This is a full-height Gemini/Claude-style rail rendered in Humboldt's design
+   language: dark warm glass, serif wordmark, IBM Plex Mono section labels,
+   teal/gold-neutral hovers. Structure (top→bottom): brand + collapse, New-search,
+   recent history (flex-grows + scrolls), then the account/sign-in footer pinned
+   to the bottom. Collapses 280px ↔ 64px icon rail. */
+
+.homeSidebar {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 280px;
+  z-index: 40;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  background: rgba(10, 9, 6, 0.86);
+  border-right: 1px solid rgba(243, 244, 246, 0.12);
+  box-shadow: 2px 0 32px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  animation: fadeIn 500ms ease forwards;
+  transition: width 320ms cubic-bezier(0.23, 1, 0.32, 1);
+  overflow: hidden;
+}
+
+.homeSidebarCollapsed { width: 64px; }
+
+/* Brand row — serif wordmark (Humboldt design language) + collapse toggle */
+.sbBrandRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+  padding: 0 16px;
+  flex-shrink: 0;
+  border-bottom: 1px solid rgba(243, 244, 246, 0.08);
+}
+.homeSidebarCollapsed .sbBrandRow {
+  justify-content: center;
+  padding: 0;
+}
+.sbWordmark {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  letter-spacing: 0.03em;
+  color: #F7F3EE;
+  white-space: nowrap;
+}
+
+/* Generic icon button (collapse toggle) */
+.sbIconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  color: rgba(243, 244, 246, 0.55);
+  background: none;
+  border: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s, color 0.15s;
+}
+.sbIconBtn:hover {
+  background: rgba(243, 244, 246, 0.08);
+  color: rgba(243, 244, 246, 0.9);
+}
+
+/* New search */
+.sbNewBtn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 12px 6px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(243, 244, 246, 0.16);
+  background: rgba(243, 244, 246, 0.05);
+  color: #F2F1EE;
+  font-family: var(--font-inter, sans-serif);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.sbNewBtn:hover {
+  background: rgba(243, 244, 246, 0.1);
+  border-color: rgba(243, 244, 246, 0.3);
+}
+.sbNewBtn:active { transform: scale(0.97); }
+.sbNewIcon { flex-shrink: 0; }
+.homeSidebarCollapsed .sbNewBtn {
+  justify-content: center;
+  margin: 14px 14px 6px;
+  padding: 10px 0;
+}
+.sbNewLabel { line-height: 1; }
+
+/* Recent history (grows to fill, scrolls internally) */
+.sbHistory {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 8px 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(243, 244, 246, 0.18) transparent;
+}
+.sbHistory::-webkit-scrollbar { width: 6px; }
+.sbHistory::-webkit-scrollbar-thumb {
+  background: rgba(243, 244, 246, 0.16);
+  border-radius: 3px;
+}
+
+.sbSectionLabel {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(243, 244, 246, 0.38);
+  padding: 6px 10px 8px;
+}
+
+.sbHistoryList {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.sbHistoryItem {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.13s, transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.sbHistoryItem:hover { background: rgba(243, 244, 246, 0.07); }
+.sbHistoryItem:active { transform: scale(0.98); }
+.sbHistoryQuery {
+  font-family: var(--font-inter, sans-serif);
+  font-size: 13.5px;
+  font-weight: 400;
+  color: rgba(243, 244, 246, 0.9);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sbHistoryMeta {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: rgba(243, 244, 246, 0.38);
+}
+.sbHistoryEmpty {
+  font-family: var(--font-inter, sans-serif);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(243, 244, 246, 0.4);
+  padding: 4px 10px;
+}
+
+/* Footer — legal links + account/sign-in, pinned to the bottom */
+.sbFooter {
+  flex-shrink: 0;
+  padding: 10px 12px 14px;
+  border-top: 1px solid rgba(243, 244, 246, 0.08);
+}
+.homeSidebarCollapsed .sbFooter {
+  padding: 10px 8px 14px;
+  display: flex;
+  justify-content: center;
+}
+.sbLinks {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 4px 12px;
+}
+.sbLink {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(243, 244, 246, 0.34);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+.sbLink:hover { color: rgba(243, 244, 246, 0.7); }
+.sbLinkDot { color: rgba(243, 244, 246, 0.22); font-size: 9px; }
+
+/* Signed-in: avatar + name + sign out */
+.sbAccount {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sbAvatar {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-inter, sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+  color: #14181D;
+  background: linear-gradient(135deg, #C9A24A, #8FB7A6);
+}
+.sbAccountMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.sbAccountName {
+  font-family: var(--font-inter, sans-serif);
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(243, 244, 246, 0.92);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sbSignOut {
+  align-self: flex-start;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(243, 244, 246, 0.45);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.sbSignOut:hover { color: rgba(243, 244, 246, 0.85); }
+
+/* Signed-out: sign-in button */
+.sbSignIn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(201, 162, 74, 0.4);
+  background: rgba(201, 162, 74, 0.1);
+  color: #E8D9B5;
+  font-family: var(--font-inter, sans-serif);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.sbSignIn:hover {
+  background: rgba(201, 162, 74, 0.18);
+  border-color: rgba(201, 162, 74, 0.6);
+}
+.sbSignIn:active { transform: scale(0.97); }
+.homeSidebarCollapsed .sbSignIn {
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+}
+
+/* ── Loading state ───────────────────────────────── */
+
+/* ── Loading screen: dark → cream color shift ─── */
+
+/* Background shifts from near-black to cream across the full duration */
+@keyframes loadingBgShift {
+  0%   { background: #080C10; }
+  30%  { background: #080C10; }
+  100% { background: #FFFFFF; }
+}
+
+/* Each letter floats up and returns — staggered via animationDelay on the element */
+@keyframes letterFloat {
+  0%, 45%, 100% { transform: translateY(0); }
+  22%            { transform: translateY(-10px); }
+}
+
+/* Letters shift from cream to dark in lockstep with the background */
+@keyframes letterColorShift {
+  0%, 30%  { color: rgba(243, 244, 246, 0.9); }
+  100%     { color: rgba(28, 32, 40, 0.82); }
+}
+
+/* Progress bar track shifts color with background */
+@keyframes loaderTrackShift {
+  0%, 30%  { background: rgba(243, 244, 246, 0.12); }
+  100%     { background: rgba(28, 32, 40, 0.1); }
+}
+
+/* Fill bar slides left→right */
+@keyframes loaderFillSlide {
+  0%   { transform: scaleX(0); }
+  88%  { transform: scaleX(1); }
+  100% { transform: scaleX(1); }
+}
+
+/* Fill bar color shifts with background */
+@keyframes loaderFillColorShift {
+  0%, 30%  { background: rgba(243, 244, 246, 0.65); }
+  100%     { background: rgba(26, 26, 26, 0.45); }
+}
+
+.loadingLayer {
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  animation: loadingBgShift 2600ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.loaderWrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+
+.loaderLetters {
+  display: flex;
+  align-items: baseline;
+  gap: 1px;
+}
+
+.loaderLetter {
+  display: inline-block;
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-style: italic;
+  letter-spacing: 0.01em;
+  /* first animation staggered per-letter via inline style; second runs together */
+  animation: letterFloat 1.8s ease-in-out infinite,
+             letterColorShift 2600ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.loader {
+  width: 150px;
+  height: 1px;
+  border-radius: 1px;
+  overflow: hidden;
+  animation: loaderTrackShift 2600ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.loaderFill {
+  height: 100%;
+  width: 100%;
+  transform-origin: left;
+  transform: scaleX(0);
+  border-radius: 1px;
+  animation: loaderFillSlide 2600ms cubic-bezier(0.4, 0, 0.2, 1) forwards,
+             loaderFillColorShift 2600ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* ── Results layer ───────────────────────────────── */
+
+.resultsLayer {
+  position: absolute;
+  top: 52px; right: 0; bottom: 0; left: 0;
+  background: #FFFFFF;
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+  animation: fadeIn 500ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+  z-index: 30;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+}
+
+/* ── Left column ──────────────────────────────────── */
+
+.leftCol {
+  width: 52%;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid rgba(0, 0, 0, 0.07);
+  background: #FFFFFF;
+  position: relative;
+}
+
+/* ── Right column ─────────────────────────────────── */
+
+.rightCol {
+  flex: 1;
+  background: #F4F4F5;
+  overflow-y: auto;
+  padding: 0;
+}
+
+/* ── Search box ───────────────────────────────────── */
+
+.oaSearchWrap {
+  padding: 12px 16px 0;
+}
+
+.oaSearchBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.22);
+  border-radius: 28px;
+  padding: 8px 16px;
+  background: #FFFFFF;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.oaSearchBox:focus-within {
+  border-color: #2A3F6F;
+  box-shadow: 0 0 0 1px #2A3F6F;
+}
+
+.oaSearchIcon {
+  color: rgba(0, 0, 0, 0.54);
+  flex-shrink: 0;
+}
+
+.oaSearchInput {
+  flex: 1;
+  border: none;
+  outline: none;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.87);
+  background: transparent;
+  letter-spacing: 0.009em;
+}
+
+.oaSearchInput::placeholder { color: rgba(0, 0, 0, 0.38); }
+
+.oaSearchClear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 16px;
+  line-height: 1;
+  color: rgba(0, 0, 0, 0.54);
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s, transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  flex-shrink: 0;
+}
+
+.oaSearchClear:hover { background: rgba(0, 0, 0, 0.06); }
+.oaSearchClear:active { transform: scale(0.85); transition: background 0.15s, transform 80ms ease-in; }
+
+/* ── Query interpretation strip ──────────────────── */
+
+.queryInterpRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  background: transparent;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+/* ── Query interpretation sentence (Phase 4) ── */
+.queryReadAs {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 9px 16px 4px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.queryReadAsLabel {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.34);
+  white-space: nowrap;
+}
+.queryReadAsText {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1.4;
+  color: #2A3F6F;
+}
+
+/* ── Domain color dot (Phase 4) — same palette everywhere a domain appears ── */
+.domainDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+  flex-shrink: 0;
+  vertical-align: baseline;
+}
+
+.queryInterpLabel {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.4);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.queryMechChip {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 4px;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+
+/* ── Filter chip bar ──────────────────────────────── */
+
+.oaFilterBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  flex-shrink: 0;
+  position: relative;
+}
+
+.oaFilterPill {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  gap: 4px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: rgba(0, 0, 0, 0.75);
+  background: transparent;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s, border-color 0.15s, transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.oaFilterPill:hover {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.25);
+}
+.oaFilterPill:active { transform: scale(0.94); transition: background 0.15s, border-color 0.15s, transform 80ms ease-in; }
+
+.oaArrow {
+  font-size: 10px;
+  color: rgba(0, 0, 0, 0.54);
+}
+
+.oaFilterMore {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.6);
+  background: none;
+  border: none;
+  padding: 0 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+  letter-spacing: 0.01em;
+  transition: color 0.15s;
+}
+
+.oaFilterMore:hover { color: rgba(0, 0, 0, 0.87); }
+
+.oaFilterDots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 18px;
+  color: rgba(0, 0, 0, 0.54);
+  background: none;
+  border: none;
+  cursor: pointer;
+  margin-left: auto;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+
+.oaFilterDots:hover { background: rgba(0, 0, 0, 0.06); }
+
+/* ── Filter pill wrap + dropdown ─────────────────── */
+
+.filterPillWrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.filterDropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 60;
+  background: #FFFFFF;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 6px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.13);
+  min-width: 190px;
+  padding: 4px 0;
+  animation: fadeIn 100ms ease forwards;
+}
+
+.filterDropdownRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 16px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.75);
+  text-align: left;
+  transition: background 0.1s, transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  white-space: nowrap;
+}
+
+.filterDropdownRow:hover { background: rgba(0, 0, 0, 0.04); }
+.filterDropdownRow:active { transform: scale(0.97); transition: background 0.1s, transform 80ms ease-in; }
+
+.filterDropdownRowActive {
+  color: #2A3F6F;
+  font-weight: 500;
+}
+
+.filterDropdownCheck {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  font-size: 11px;
+  color: #2A3F6F;
+  flex-shrink: 0;
+}
+
+.filterDropdownLabel { flex: 1; }
+
+.filterDropdownRight {
+  left: auto;
+  right: 0;
+}
+
+.filterDropdownDivider {
+  height: 1px;
+  background: rgba(0, 0, 0, 0.08);
+  margin: 4px 0;
+}
+
+/* ── Filter counts + note (Phase 3, 2026-06-13) ── */
+.filterDropdownCount {
+  flex-shrink: 0;
+  min-width: 20px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.34);
+}
+
+.filterDropdownNote {
+  padding: 6px 16px 8px;
+  max-width: 240px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11px;
+  line-height: 1.45;
+  color: rgba(0, 0, 0, 0.45);
+  white-space: normal;
+}
+
+/* ── Active-filters strip (Phase 3, 2026-06-13) ──
+   Persistent summary of what's narrowed; each chip clears just itself. */
+.activeFilterStrip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 16px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  flex-shrink: 0;
+}
+
+.activeFilterStripLabel {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.34);
+  margin-right: 2px;
+}
+
+.activeFilterChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(42, 63, 111, 0.22);
+  background: rgba(42, 63, 111, 0.06);
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: #2A3F6F;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+.activeFilterChip:hover { background: rgba(42, 63, 111, 0.12); }
+
+/* "Hidden"-type chips (excluded field/pattern) read as muted, not active. */
+.activeFilterChipOff {
+  border-color: rgba(0, 0, 0, 0.16);
+  background: rgba(0, 0, 0, 0.04);
+  color: rgba(0, 0, 0, 0.6);
+}
+.activeFilterChipOff:hover { background: rgba(0, 0, 0, 0.08); }
+
+.activeFilterChipX {
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0.6;
+}
+.activeFilterChip:hover .activeFilterChipX { opacity: 1; }
+
+.activeFilterClear {
+  margin-left: auto;
+  height: 24px;
+  padding: 0 10px;
+  border: none;
+  background: none;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background 0.12s, color 0.12s;
+}
+.activeFilterClear:hover { background: rgba(0, 0, 0, 0.05); color: rgba(0, 0, 0, 0.8); }
+
+.filterDropdownSoon {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 10px;
+  color: rgba(0, 0, 0, 0.3);
+  letter-spacing: 0.04em;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.filterPillWrapEnd { margin-left: auto; }
+
+.oaFilterPillActive {
+  background: rgba(0, 0, 0, 0.07);
+  border-color: rgba(0, 0, 0, 0.3);
+  color: rgba(0, 0, 0, 0.85);
+}
+
+.filterBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  cursor: default;
+}
+
+/* ── Results count header ─────────────────────────── */
+
+.oaResultsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  flex-shrink: 0;
+  min-height: 44px;
+}
+
+.oaResultsCount {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.87);
+  cursor: default;
+  user-select: none;
+  letter-spacing: 0.01em;
+}
+
+/* ── Results list ─────────────────────────────────── */
+
+.oaResultsList {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.oaResultItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px 13px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.055);
+  cursor: pointer;
+  position: relative;
+  transition:
+    background  200ms ease,
+    box-shadow  200ms ease;
+}
+
+/* Left accent strip — transparent at rest */
+.oaResultItem::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 2px;
+  background: transparent;
+  transition: background 200ms ease;
+}
+
+.oaResultItem:hover {
+  background: #FFFFFF;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.015);
+  z-index: 1;
+}
+.oaResultItem:hover::before { background: rgba(0, 0, 0, 0.1); }
+
+/* Active: cobalt strip + barely-there cobalt wash */
+.oaResultItemActive { background: rgba(37, 99, 235, 0.03); }
+.oaResultItemActive:hover { background: rgba(37, 99, 235, 0.05); }
+.oaResultItemActive::before { background: #4A6FA5 !important; }
+
+/* ── Score column ──────────────────────────────────────────────────── */
+.oaResultScore {
+  /* Widened 2026-06-13 (Phase 2): now holds a strength band + plain
+     "Unexpectedness" label instead of two tight numbers. */
+  width: 104px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  padding-top: 3px;
+}
+
+.oaResultBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.oaResultTags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.oaFieldTag {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.07);
+  border-radius: 4px;
+  padding: 1px 6px;
+  line-height: 1.7;
+}
+
+.oaYearTag {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.54);
+}
+
+.oaResultTitle {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 500;        /* bumped from 400 — serif presence */
+  font-style: normal;
+  color: #18181B;          /* pure near-black for maximum authority */
+  line-height: 1.42;
+  display: block;
+  letter-spacing: 0.005em;
+  transition: color 75ms ease;
+}
+
+.oaResultItem:hover .oaResultTitle { color: #000; }
+
+.oaResultMeta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.42); /* lightened — sits clearly below title */
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+}
+
+.oaDot {
+  color: rgba(0, 0, 0, 0.3);
+  font-size: 10px;
+}
+
+.oaJournal { font-style: italic; }
+
+/* ── Connection tooltip ────────────────────────────────────────────── */
+.simTooltipWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.simTooltip {
+  position: absolute;
+  top: -4px;
+  left: calc(100% + 10px);
+  background: #1A1A1A;
+  color: #F0EDE8;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
+  padding: 6px 10px;
+  border-radius: 6px;
+  white-space: normal;
+  width: max-content;
+  max-width: 360px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease;
+  z-index: 100;
+}
+.simTooltipWrap:hover .simTooltip {
+  opacity: 1;
+}
+
+/* ── Inline cross-domain label ─────────────────────────────────────── */
+.oaCrossInline {
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.5);
+  letter-spacing: 0.02em;
+}
+
+.oaResultAbstract {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.6);
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+  padding-top: 6px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  margin-top: 4px;
+}
+
+/* ── Per-result mechanism chips ───────────────────── */
+
+.oaResultMechRow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.oaResultMechChip {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: 4px;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+
+.oaNoResults {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 14px;
+  color: rgba(0, 0, 0, 0.54);
+  padding: 40px 16px;
+}
+
+/* ── Right column — facet grid ────────────────────── */
+
+.facetGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+/* ── Facet card ───────────────────────────────────── */
+
+.facetCard {
+  background: #FFFFFF;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.facetCard[draggable="true"] { cursor: default; }
+
+.facetCardDragging {
+  opacity: 0.38;
+  cursor: grabbing;
+}
+
+.facetCardDragOver {
+  border-color: rgba(0, 0, 0, 0.2);
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.06);
+  transition: box-shadow 0.1s;
+}
+
+.facetCardHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.facetCardGrip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 20px;
+  color: rgba(0, 0, 0, 0.18);
+  cursor: grab;
+  flex-shrink: 0;
+  margin-left: -4px;
+  border-radius: 3px;
+  transition: color 0.15s, background 0.15s;
+  user-select: none;
+}
+
+.facetCardHead:hover .facetCardGrip { color: rgba(0, 0, 0, 0.38); }
+.facetCardGrip:hover { background: rgba(0, 0, 0, 0.05); color: rgba(0, 0, 0, 0.54) !important; }
+.facetCardGrip:active { cursor: grabbing; }
+
+.facetCardIcon {
+  color: rgba(0, 0, 0, 0.54);
+  flex-shrink: 0;
+}
+
+.facetCardTitle {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.75);
+  flex: 1;
+  letter-spacing: 0.01em;
+}
+
+.facetCardClose {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: rgba(0, 0, 0, 0.3);
+  font-size: 16px;
+  border-radius: 50%;
+  transition: background 0.15s, color 0.15s;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.facetCardClose:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: rgba(0, 0, 0, 0.55);
+}
+
+.facetCardBody {
+  padding: 10px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* ── Year histogram ───────────────────────────────── */
+
+.yearRange {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11px;
+  color: rgba(0, 0, 0, 0.38);
+  letter-spacing: 0.02em;
+  margin-bottom: 8px;
+}
+
+.yearHisto {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  height: 64px;
+}
+
+.yearBarCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+
+.yearBarInner {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.yearBar {
+  width: 100%;
+  background: rgba(0, 0, 0, 0.18);
+  border-radius: 2px 2px 0 0;
+  min-height: 3px;
+  transition: height 500ms cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s;
+  cursor: pointer;
+}
+
+.yearBar:hover { background: #1A1A1A; }
+
+.yearBarLabel {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 9px;
+  color: rgba(0, 0, 0, 0.38);
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+  flex-shrink: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.yearSortRow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.yearSortBtn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 6px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.54);
+  background: none;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  border-radius: 12px;
+  cursor: pointer;
+  letter-spacing: 0.01em;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+
+.yearSortBtn:hover { background: rgba(0, 0, 0, 0.04); }
+
+.yearSortBtnActive {
+  color: #2A3F6F;
+  border-color: rgba(42, 63, 111, 0.5);
+  background: rgba(42, 63, 111, 0.06) !important;
+}
+
+/* ── Cross-domain stat ────────────────────────────── */
+
+.cdStat {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 0 4px;
+}
+
+.cdDonut {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+}
+
+.cdDonutTrack {
+  fill: none;
+  stroke: #E4E4E7;
+}
+
+.cdDonutFill {
+  fill: none;
+  stroke: #18181B;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 600ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform-origin: center;
+  transform: rotate(-90deg);
+}
+
+.cdDonutHole {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  pointer-events: none;
+}
+
+.cdPct {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 26px;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.87);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.cdSub {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.54);
+  margin-top: 3px;
+  letter-spacing: 0.01em;
+}
+
+/* ── Facet checkbox rows ──────────────────────────── */
+
+.facetCheckRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: background 0.1s;
+  margin: 0 -4px;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.facetCheckRow:hover { background: rgba(0, 0, 0, 0.03); }
+
+.facetCheckLabel {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.87);
+  flex: 1;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+}
+
+.facetCheckCount {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.54);
+  flex-shrink: 0;
+  min-width: 36px;
+  text-align: right;
+}
+
+.facetMore {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  color: #2A3F6F;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  padding: 4px 0 0;
+  letter-spacing: 0.01em;
+  transition: color 0.15s;
+  display: block;
+}
+
+.facetMore:hover { color: #0D47A1; }
+
+.facetMoreActive {
+  color: rgba(0, 0, 0, 0.75);
+  font-weight: 500;
+}
+
+.facetMoreActive:hover { color: rgba(0, 0, 0, 0.87); }
+
+/* ══════════════════════════════════════════════════
+   DETAIL PANEL
+   ══════════════════════════════════════════════════ */
+
+.detailPanel {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  animation: slideInRight 200ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+
+.detailHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  background: #FFFFFF;
+  z-index: 2;
+}
+
+.detailHeadLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.54);
+  user-select: none;
+}
+
+.detailHeadClose {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 20px;
+  line-height: 1;
+  color: rgba(0, 0, 0, 0.54);
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s, transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.detailHeadClose:hover { background: rgba(0, 0, 0, 0.06); }
+.detailHeadClose:active { transform: scale(0.84); transition: background 0.15s, transform 80ms ease-in; }
+
+/* Scrollable body */
+
+.detailBody {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px 40px;
+}
+
+.detailTitle {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 22px;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.87);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  margin-bottom: 16px;
+}
+
+.detailLinkRow {
+  margin-bottom: 20px;
+}
+
+.detailLinkBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 16px;
+  background: #EEEEEE;
+  border-radius: 20px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.75);
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.detailLinkBtn:hover { background: #E0E0E0; }
+
+/* Metadata / info blocks */
+
+.detailBlock {
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  padding-top: 16px;
+  margin-bottom: 4px;
+  padding-bottom: 16px;
+}
+
+.detailRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 7px;
+}
+
+.detailRow:last-child { margin-bottom: 0; }
+
+.detailKey {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.87);
+  min-width: 76px;
+  flex-shrink: 0;
+  line-height: 1.5;
+}
+
+.detailVal {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.75);
+  line-height: 1.5;
+}
+
+.detailValSim {
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "IBM Plex Sans", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: #18181B;
+  line-height: 1;
+  cursor: default;
+}
+
+.detailValSurp {
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "IBM Plex Sans", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: #4A6FA5;
+  line-height: 1;
+  cursor: default;
+}
+
+.simTooltipDetail {
+  left: auto;
+  right: calc(100% + 10px);
+  top: -4px;
+}
+
+.detailValCross {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: #2A3F6F;
+  background: rgba(42, 63, 111, 0.08);
+  border-radius: 11px;
+}
+
+.detailBlockTitle {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.54);
+  margin-bottom: 10px;
+}
+
+/* ── Detail panel redesign (2026-07-11): at-a-glance chip row ────────────────
+   Primary "should I care" signals (domain, match strength, cross-domain) as
+   chips, visually distinct from the quieter Year/Authors/Source/Access
+   key-value rows below them. Chip styling mirrors the existing .detailValCross
+   pill so it reads as part of the same visual language. */
+.detailChipsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.detailChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.detailChipDomain {
+  color: rgba(0, 0, 0, 0.7);
+  background: rgba(0, 0, 0, 0.05);
+}
+.detailChipStrength {
+  color: #18181B;
+  background: rgba(24, 24, 27, 0.07);
+  cursor: default;
+}
+.detailChipExact {
+  color: #2F6B3C;
+  background: rgba(47, 107, 60, 0.1);
+  cursor: help;
+}
+.detailChipCross {
+  color: #2A3F6F;
+  background: rgba(42, 63, 111, 0.08);
+}
+
+/* Secondary reference rows (Year/Authors/Source/Access) sit in their own
+   quieter block below the chips — same .detailRow/.detailKey/.detailVal as
+   before, just visually demoted relative to the chips above them. */
+.detailSecondaryRows { margin-top: 2px; }
+
+/* ── Sub-headings inside merged blocks (2026-07-11) ───────────────────────────
+   "Underlying pattern" / "Limits" / "Where this could lead" — a lighter-weight
+   label than .detailBlockTitle, used for a labeled sub-area within one merged
+   block rather than a whole new top-level section. */
+.detailSubheading {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.4);
+  margin: 14px 0 6px;
+}
+.detailSubheading:first-child { margin-top: 0; }
+
+.detailAbstract {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.7);
+  line-height: 1.7;
+  letter-spacing: 0.01em;
+}
+
+/* ── Collapsed abstract (2026-07-11) ──────────────────────────────────────────
+   The grounded quote in "What this paper found" already surfaces the one
+   sentence that matters most, so the full abstract collapses by default to
+   ~3 lines with a toggle — shortens the panel without hiding anything. */
+.detailAbstractCollapsed {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.detailAbstractToggle {
+  display: inline-block;
+  margin-top: 8px;
+  border: none;
+  background: none;
+  padding: 0;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #2A3F6F;
+  cursor: pointer;
+}
+.detailAbstractToggle:hover { text-decoration: underline; }
+
+.detailRelevance {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.7);
+  line-height: 1.6;
+  margin-bottom: 12px;
+}
+
+.detailRelevance strong {
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.87);
+}
+
+/* ── Structural translation block (Phase 4) ── */
+.detailNeutralFlow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.detailNeutralTerm {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #2A3F6F;
+  background: rgba(42, 63, 111, 0.07);
+  border: 1px solid rgba(42, 63, 111, 0.16);
+  border-radius: 6px;
+  padding: 4px 9px;
+}
+.detailNeutralArrow {
+  font-size: 14px;
+  color: rgba(0, 0, 0, 0.4);
+}
+.detailNeutralPrinciple {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12.5px;
+  font-style: italic;
+  color: rgba(0, 0, 0, 0.55);
+  line-height: 1.55;
+  margin: 0;
+}
+
+/* ── Technical detail disclosure (Phase 4) — collapsed by default ── */
+.detailTech {
+  margin-top: 18px;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  padding-top: 10px;
+}
+.detailTechSummary {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  list-style: revert;
+  user-select: none;
+}
+.detailTechSummary:hover { color: rgba(0, 0, 0, 0.65); }
+.detailTechBody {
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.detailMechanisms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.detailMechTag {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.75);
+  background: #FFFFFF;
+  border: 1px solid rgba(0, 0, 0, 0.23);
+  border-radius: 14px;
+  transition: background 0.15s;
+  cursor: default;
+}
+
+.detailMechTag:hover { background: rgba(0, 0, 0, 0.04); }
+
+.detailCrossBridge {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.87);
+  line-height: 1.7;
+  border-left: 3px solid #1A1A1A;
+  background: rgba(0, 0, 0, 0.03);
+  padding: 12px 16px;
+  border-radius: 0 4px 4px 0;
+}
+
+/* ── Connection chain (Phase 5, 2026-06-15) ──
+   Presents the backend's grounded 4-layer connection as one readable
+   narrative — your question → this paper → shared structure — instead of
+   three loose paragraphs. A left rail with step dots ties them together;
+   the "shared structure" step (the domain-neutral bridge) is emphasized in
+   the accent blue so the eye lands on the actual cross-domain claim. */
+.connChain {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 14px;
+  border-left: 2px solid rgba(0, 0, 0, 0.1);
+  padding-left: 16px;
+}
+.connStep {
+  position: relative;
+  padding: 9px 0;
+}
+.connStep + .connStep {
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+.connStep::before {
+  content: "";
+  position: absolute;
+  left: -21px;
+  top: 14px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 2px solid rgba(0, 0, 0, 0.28);
+}
+.connStepShared::before {
+  background: #2A3F6F;
+  border-color: #2A3F6F;
+}
+.connStepTag {
+  display: inline-block;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.5);
+  margin-bottom: 4px;
+}
+.connStepShared .connStepTag {
+  color: #2A3F6F;
+}
+.connStepText {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.8);
+  line-height: 1.6;
+  margin: 0;
+}
+.connStepShared .connStepText {
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.9);
+}
+
+/* Testable prediction — emphasized callout (accent blue) so the actionable
+   takeaway reads as the payoff of the chain, not just another paragraph. */
+.detailHypothesis {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.87);
+  line-height: 1.7;
+  border-left: 3px solid #2A3F6F;
+  background: rgba(42, 63, 111, 0.05);
+  padding: 12px 16px;
+  border-radius: 0 4px 4px 0;
+}
+
+/* ══════════════════════════════════════════════════
+   FIELD BRIDGE CARD
+   ══════════════════════════════════════════════════ */
+
+.bridgeTree {
+  padding: 2px 0 4px;
+}
+
+.bridgeRoot {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.6);
+  padding: 0 0 4px 2px;
+  letter-spacing: 0.02em;
+}
+
+.bridgeBranches {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.bridgeBranch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 2px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  border-radius: 3px;
+  text-align: left;
+  width: 100%;
+  transition: background 0.12s;
+}
+
+.bridgeBranch:hover { background: rgba(0, 0, 0, 0.04); }
+
+.bridgeBranchActive { background: rgba(0, 0, 0, 0.07); }
+.bridgeBranchActive:hover { background: rgba(0, 0, 0, 0.10); }
+
+.bridgeBranchExcluded { opacity: 0.4; }
+.bridgeBranchExcluded:hover { background: rgba(0, 0, 0, 0.04); opacity: 0.7; }
+
+.bridgeConnector {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.25);
+  line-height: 1;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.bridgeFieldName {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.75);
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+}
+
+.bridgeBranchActive .bridgeFieldName {
+  color: rgba(0, 0, 0, 0.87);
+  font-weight: 500;
+}
+
+.bridgeFieldCount {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.35);
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* ══════════════════════════════════════════════════
+   MECHANISM CLUSTER CARD
+   ══════════════════════════════════════════════════ */
+
+.clusterRows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.clusterRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.clusterName {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.75);
+  min-width: 0;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: 0.01em;
+}
+
+.clusterBarWrap {
+  width: 56px;
+  height: 4px;
+  background: #E0E0E0;
+  border-radius: 2px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.clusterBar {
+  height: 100%;
+  background: #1A1A1A;
+  border-radius: 2px;
+  min-width: 3px;
+  transition: width 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.clusterCount {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.45);
+  min-width: 12px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+/* ══════════════════════════════════════════════════
+   UNDO TOAST
+   ══════════════════════════════════════════════════ */
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.undoToast {
+  position: sticky;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 12px 0 0;
+  padding: 10px 14px 10px 16px;
+  background: #1A1A1A;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+  animation: toastIn 180ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+  z-index: 20;
+}
+
+.undoToastText {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(243, 244, 246, 0.85);
+  letter-spacing: 0.01em;
+}
+
+.undoToastBtn {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(243, 244, 246, 0.85);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px 0;
+  letter-spacing: 0.02em;
+  transition: color 0.15s;
+  flex-shrink: 0;
+}
+
+.undoToastBtn:hover { color: #FFFFFF; }
+
+/* ══════════════════════════════════════════════════
+   RESULTS HEADER TOOLBAR
+   ══════════════════════════════════════════════════ */
+
+.oaHeaderTools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Sort pill */
+.oaResultsSort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.6);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  cursor: pointer;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.oaResultsSort:hover {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+.oaResultsSortActive {
+  color: #2A3F6F;
+  border-color: rgba(42, 63, 111, 0.4);
+  background: rgba(42, 63, 111, 0.06);
+}
+
+/* ── Facet card actions (⋮ + ×) ──────────────────── */
+
+.facetCardActions {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex-shrink: 0;
+}
+
+.facetCardMenuBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: rgba(0, 0, 0, 0.28);
+  font-size: 16px;
+  border-radius: 50%;
+  transition: background 0.15s, color 0.15s, transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.facetCardMenuBtn:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: rgba(0, 0, 0, 0.55);
+}
+.facetCardMenuBtn:active { transform: scale(0.84); transition: background 0.15s, color 0.15s, transform 80ms ease-in; }
+
+/* ── Field Bridge — chip layout ──────────────────── */
+
+.bridgeOriginRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.bridgeOriginDomain {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: #18181B;
+  letter-spacing: 0.01em;
+}
+
+.bridgeOriginArrow {
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.25);
+}
+
+.bridgeChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.bridgeChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  border-radius: 5px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: none;
+  cursor: pointer;
+  color: rgba(0, 0, 0, 0.65);
+  transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+}
+
+.bridgeChipActive {
+  background: rgba(0, 0, 0, 0.05);
+  border-color: rgba(0, 0, 0, 0.18);
+  color: rgba(0, 0, 0, 0.85);
+}
+
+.bridgeChipActive:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.bridgeChipOff {
+  opacity: 0.35;
+  border-style: dashed;
+}
+
+.bridgeChipOff:hover {
+  opacity: 0.65;
+}
+
+.bridgeChipCount {
+  font-size: 10px;
+  color: rgba(0, 0, 0, 0.38);
+  font-variant-numeric: tabular-nums;
+}
+
+.bridgeResetLink {
+  display: inline-flex;
+  align-items: center;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11px;
+  color: rgba(0, 0, 0, 0.38);
+  transition: color 0.12s;
+  letter-spacing: 0.01em;
+  margin-top: 2px;
+}
+
+.bridgeResetLink:hover {
+  color: rgba(0, 0, 0, 0.7);
+}
+
+/* ══════════════════════════════════════════════════
+   CAUSAL SIGNATURE BADGES  (Change 2)
+   Replaces the flat score/surprise numbers with a
+   high-contrast two-tier badge stack.
+   ══════════════════════════════════════════════════ */
+
+.causalSig {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.causalSigSurp {
+  margin-top: 3px;
+}
+
+/* 10px uppercase label — wide tracking, neutral-400 tone */
+.causalSigLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.36);
+  line-height: 1;
+  user-select: none;
+}
+
+/* Similarity value — clean sans-serif, dark charcoal */
+.causalSigValue {
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "IBM Plex Sans", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  color: #18181B;
+  line-height: 1;
+  cursor: default;
+}
+
+/* Surprise value — uniform steel blue for all entries */
+.causalSigValueSurp {
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "IBM Plex Sans", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: #4A6FA5;
+  line-height: 1;
+  cursor: default;
+}
+
+/* ── Match-strength band + plain Unexpectedness (Phase 2, 2026-06-13) ──
+   Replaces the raw SIM/SURP numbers on the card face. The segmented bar
+   encodes Strong/Good/Moderate/Weak; color stays in one hue family so it
+   doesn't compete with (future) domain colors — opacity/fill carries
+   strength, per UI_UX_GUIDELINES.md Part 6. */
+.strengthChip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  cursor: default;
+}
+
+.strengthBars {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.strengthBar {
+  width: 12px;
+  height: 5px;
+  border-radius: 1.5px;
+  background: rgba(0, 0, 0, 0.10);
+}
+
+/* Filled segments — tint by level (charcoal→steel ramp, single hue family). */
+.strength_strong .strengthBar.strengthBarOn   { background: #18181B; }
+.strength_good .strengthBar.strengthBarOn      { background: #3F4651; }
+.strength_moderate .strengthBar.strengthBarOn  { background: #6B7686; }
+.strength_weak .strengthBar.strengthBarOn      { background: #A1A8B3; }
+
+.strengthLabel {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #18181B;
+  line-height: 1;
+}
+.strength_moderate .strengthLabel { color: #4B5563; }
+.strength_weak .strengthLabel     { color: #6B7280; }
+
+/* Surprise/Unexpectedness card styles removed 2026-06-13 (feature dropped). */
+
+/* ── Retrieval-mode segmented control (2026-06-13) ── */
+.modeRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  flex-shrink: 0;
+}
+.modeLabel {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.34);
+}
+/* Skeleton result cards shown on a cache-miss mode/count/reroute switch
+   (2026-07-12). Mirrors .oaResultItem's row layout so the loading state reads as
+   "new results incoming" — never mistaken for the previous mode's results. */
+.skelItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px 13px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.055);
+}
+.skelScore {
+  width: 104px;
+  flex-shrink: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 3px;
+}
+.skelBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+.skelTags { display: flex; gap: 6px; }
+.skelLine,
+.skelChip,
+.skelTag {
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.05) 25%,
+    rgba(0, 0, 0, 0.09) 37%,
+    rgba(0, 0, 0, 0.05) 63%
+  );
+  background-size: 400% 100%;
+  animation: skelShimmer 1.4s ease infinite;
+}
+.skelChip  { width: 62px;  height: 22px; border-radius: 6px; }
+.skelTitle { width: 78%;   height: 15px; }
+.skelMeta  { width: 45%;   height: 11px; }
+.skelTag   { width: 74px;  height: 18px; border-radius: 10px; }
+.skelText  { width: 96%;   height: 11px; }
+.skelTextShort { width: 60%; height: 11px; }
+@keyframes skelShimmer {
+  0%   { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skelLine, .skelChip, .skelTag { animation: none; }
+}
+
+/* In-context lens explanation under the mode control (§C, 2026-07-12). */
+.modeExplain {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgba(0, 0, 0, 0.5);
+  padding: 6px 16px 10px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+/* Topical-fit hint banner (§C). Subtle, non-blocking, one clear action. */
+.topicalHint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 16px 0;
+  padding: 10px 14px;
+  background: rgba(37, 99, 235, 0.06);
+  border: 1px solid rgba(37, 99, 235, 0.22);
+  border-radius: 8px;
+}
+.topicalHintText {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  color: rgba(0, 0, 0, 0.72);
+  flex: 1;
+}
+.topicalHintText strong { font-weight: 600; color: #1d4ed8; }
+.topicalHintBtn {
+  flex-shrink: 0;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #ffffff;
+  background: #2563eb;
+  border: none;
+  border-radius: 6px;
+  padding: 7px 12px;
+  cursor: pointer;
+  transition: background 180ms ease;
+}
+.topicalHintBtn:hover { background: #1d4ed8; }
+.topicalHintBtn:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+
+/* Weak-match reveal divider (§D). */
+.weakDivider {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.02);
+  border: none;
+  border-top: 1px solid rgba(0, 0, 0, 0.07);
+  padding: 12px 16px;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+.weakDivider:hover { background: rgba(0, 0, 0, 0.045); color: rgba(0, 0, 0, 0.82); }
+.weakDivider:focus-visible { outline: 2px solid rgba(0, 0, 0, 0.4); outline-offset: -2px; }
+.weakDividerHint { color: rgba(0, 0, 0, 0.38); font-weight: 400; }
+
+/* Per-tab loading spinner on the retrieval-mode button that's currently fetching
+   (2026-07-12), so the loading lens is marked while the others stay clickable. */
+.tabSpinner {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-left: 6px;
+  vertical-align: -1px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  border-top-color: transparent;
+  opacity: 0.65;
+  animation: tabSpin 0.65s linear infinite;
+}
+@keyframes tabSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .tabSpinner { animation: none; }
+}
+
+/* Lens explanation on the empty screen (§A) — mirrors .modeExplain but centered
+   to sit under the centered search cluster. */
+.emptyModeExplain {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.5);
+  text-align: center;
+  margin: 10px auto 0;
+  max-width: 460px;
+}
+
+/* Insights column while a switch is loading (§E) — dim + inert so its numbers
+   don't read as current for the new lens. Brief; only on a cache miss. */
+.colUpdating {
+  opacity: 0.45;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .colUpdating { transition: none; }
+}
+.modeSeg {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: 8px;
+}
+.modeSegBtn {
+  height: 26px;
+  padding: 0 12px;
+  border: none;
+  background: none;
+  border-radius: 6px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, box-shadow 0.12s;
+}
+.modeSegBtn:hover { color: rgba(0, 0, 0, 0.8); }
+.modeSegBtnActive {
+  background: #FFFFFF;
+  color: #2A3F6F;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+/* ══════════════════════════════════════════════════
+   ANALOGY BRIDGE  (Change 1)
+   Inline cross-domain translation layer shown
+   only on cross-domain result items.
+   ══════════════════════════════════════════════════ */
+
+.analogyBridge {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.analogyMechRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+/* Mechanism tokens — muted slate, no amber box */
+/* DEPRECATED 2026-06-13 (Phase 1): rendered mechanism labels as code with
+   underscores, which RESULTS_PRESENTATION.md Part 1 forbids. Superseded by
+   .analogyMechChip below. Kept only so any stray reference doesn't break. */
+.analogyMechCode {
+  font-family: var(--font-mono), 'IBM Plex Mono', monospace;
+  font-size: 10.5px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.52);
+  background: rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  border-radius: 3px;
+  padding: 1px 6px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+/* Mechanism chip — plain-language pill (added 2026-06-13, Phase 1).
+   Sans-serif + pill shape so a label reads as a concept, not a code token.
+   Phase 2 will swap the raw label text for the plain-language translation. */
+.analogyMechChip {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.58);
+  background: rgba(0, 0, 0, 0.045);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 999px;
+  padding: 1.5px 9px;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+}
+
+/* Inline annotation — italic, neutral-600, open air */
+.analogyWhy {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11.5px;
+  font-weight: 400;
+  font-style: italic;
+  color: rgba(0, 0, 0, 0.52);  /* neutral-600 equivalent */
+  line-height: 1.6;
+  margin: 0;
+}
+
+
+.detailRowSurp {
+  background: transparent;
+}
+
+.detailKeySurp {
+  color: rgba(0, 0, 0, 0.87);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   2026-06-16 — Professor-trust pass
+   Honesty banner · live ontology re-route · abstract grounding · self-serve
+   feedback · honest suggestion framing. Palette matches the existing slate
+   (#2A3F6F) accent and muted greys used across the results surface.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Honest suggestion framing (empty screen, dark surface) ── */
+.suggestLabel {
+  max-width: 520px;
+  margin: 18px auto 0; /* 2026-06-18: was 26px; reduced as part of the de-crop pass */
+  text-align: center;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: rgba(243, 244, 246, 0.46);
+}
+
+/* ── Live ontology re-route control ── */
+.rerouteRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 16px 9px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.rerouteLabel {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.34);
+  white-space: nowrap;
+}
+.reroutePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  background: rgba(0, 0, 0, 0.02);
+  border-radius: 7px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #2A3F6F;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+.reroutePill:hover { background: rgba(42, 63, 111, 0.06); }
+.reroutePillForced {
+  border-color: #2A3F6F;
+  background: rgba(42, 63, 111, 0.08);
+}
+.rerouteForcedTag {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+  background: #2A3F6F;
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+.rerouteReset {
+  border: none;
+  background: none;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11.5px;
+  color: rgba(0, 0, 0, 0.42);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.rerouteReset:hover { color: #2A3F6F; }
+.rerouteMuted { color: rgba(0, 0, 0, 0.32); font-style: italic; }
+.rerouteThin {
+  color: #B0553F;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-left: 4px;
+}
+.filterDropdownRow:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Honesty / abstention banner ── */
+.honestyBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 4px 16px 10px;
+  padding: 11px 14px;
+  border-radius: 8px;
+  border: 1px solid;
+  flex-shrink: 0;
+}
+.honestyAbstain {
+  background: rgba(176, 85, 63, 0.07);
+  border-color: rgba(176, 85, 63, 0.28);
+}
+.honestyCaution {
+  background: rgba(199, 125, 58, 0.07);
+  border-color: rgba(199, 125, 58, 0.26);
+}
+.honestyIcon {
+  font-size: 15px;
+  line-height: 1.3;
+  flex-shrink: 0;
+}
+.honestyAbstain .honestyIcon { color: #B0553F; }
+.honestyCaution .honestyIcon { color: #B07A2E; }
+.honestyText { display: flex; flex-direction: column; gap: 3px; }
+.honestyTitle {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.82);
+}
+.honestyDetail {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(0, 0, 0, 0.6);
+}
+
+/* ── Abstract grounding (detail panel) ── */
+.detailGroundNote {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11.5px;
+  font-style: italic;
+  line-height: 1.5;
+  color: rgba(0, 0, 0, 0.45);
+  margin: 0 0 10px;
+}
+.detailAbstractMissing {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(0, 0, 0, 0.5);
+  font-style: italic;
+}
+.connVerify {
+  margin-top: 7px;
+  border: none;
+  background: none;
+  padding: 0;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #2A3F6F;
+  cursor: pointer;
+}
+.connVerify:hover { text-decoration: underline; }
+
+/* ── Grounding disposition (verify_hook.py, 2026-07-02) ──────────────────
+   "Unverified" / "Surface-level" tags for connections that failed the
+   adversarial grounding gate (SURFACE_ONLY / UNSUPPORTED_CLAIM). Amber,
+   not red — this is a caution about confidence, not an error state. Never
+   hides the underlying text, only flags it: honesty over suppression, same
+   principle as the abstain-sentinel handling above. */
+.dispositionBadge {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 3px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #8A5A00;
+  background: rgba(184, 134, 11, 0.12);
+  border: 1px solid rgba(184, 134, 11, 0.3);
+  vertical-align: middle;
+  cursor: help;
+}
+.detailHypothesisHold {
+  border-left: 3px solid #B8860B;
+  background: rgba(184, 134, 11, 0.05);
+}
+.dispositionReason {
+  margin-top: 6px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11.5px;
+  font-style: italic;
+  color: rgba(0, 0, 0, 0.55);
+  line-height: 1.5;
+}
+
+/* ── Comparison (professor feedback §14a) ────────────────────────────────────*/
+.compareToggle {
+  margin-top: 6px;
+  padding: 2px 8px;
+  border: 1px solid rgba(42, 63, 111, 0.22);
+  border-radius: 11px;
+  background: #fff;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: rgba(42, 63, 111, 0.85);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.compareToggle:hover { background: rgba(42, 63, 111, 0.06); }
+.compareToggleOn { background: #2A3F6F; color: #fff; border-color: #2A3F6F; }
+.compareBar {
+  position: sticky;
+  top: 8px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #2A3F6F;
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+}
+.compareBarCount { font-family: 'Inter', sans-serif; font-size: 12.5px; font-weight: 500; }
+.compareBarOpen {
+  margin-left: auto;
+  padding: 5px 14px;
+  border: none;
+  border-radius: 8px;
+  background: #fff;
+  color: #2A3F6F;
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.compareBarOpen:disabled { opacity: 0.45; cursor: not-allowed; }
+.compareBarClear {
+  padding: 5px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.compareOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.compareModal {
+  background: #fff;
+  border-radius: 14px;
+  max-width: 1100px;
+  max-height: 86vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.3);
+}
+.compareModalHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  color: rgba(0, 0, 0, 0.8);
+}
+.compareScroll { overflow: auto; }
+.compareTable { border-collapse: collapse; width: 100%; font-family: 'Inter', sans-serif; }
+.compareRowKey {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px 14px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.03);
+  position: sticky;
+  left: 0;
+  white-space: nowrap;
+}
+.compareColHead {
+  padding: 12px 14px;
+  min-width: 220px;
+  max-width: 300px;
+  border-bottom: 2px solid rgba(42, 63, 111, 0.18);
+  vertical-align: top;
+}
+.compareColTitle { font-size: 12.5px; font-weight: 600; color: rgba(0, 0, 0, 0.82); line-height: 1.4; }
+.compareColRemove {
+  margin-left: 6px; border: none; background: none; color: rgba(0, 0, 0, 0.4);
+  font-size: 15px; cursor: pointer; line-height: 1;
+}
+.compareCell {
+  padding: 10px 14px;
+  min-width: 220px;
+  max-width: 300px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(0, 0, 0, 0.7);
+  vertical-align: top;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+/* ── Venue / open-access metadata (professor feedback §8/§12) ────────────────*/
+.venueMetric {
+  margin-left: 4px;
+  font-size: 11px;
+  color: rgba(0, 0, 0, 0.4);
+  cursor: help;
+}
+.detailValMuted { color: rgba(0, 0, 0, 0.45); }
+.oaBadge {
+  color: #2F6B3C;
+  font-weight: 600;
+}
+.oaLink {
+  color: #2F6B3C;
+  font-weight: 600;
+  text-decoration: none;
+}
+.oaLink:hover { text-decoration: underline; }
+
+/* ── Terminology expansion chips (professor feedback §1) ─────────────────────
+   "Read shorthand as: Q → blood flow". Quiet, informational — confirms the
+   parse without competing with the results. */
+.termExpandRow {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 2px;
+}
+.termExpandLabel {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(0, 0, 0, 0.45);
+}
+.termExpandChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.termExpandChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 12px;
+  background: rgba(42, 63, 111, 0.07);
+  border: 1px solid rgba(42, 63, 111, 0.16);
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11.5px;
+  color: rgba(0, 0, 0, 0.6);
+}
+.termExpandTerm { font-weight: 600; color: #2A3F6F; }
+.termExpandArrow { color: rgba(0, 0, 0, 0.35); }
+
+/* ── Paper-specific finding + verbatim quote (professor feedback §3/§5) ──────
+   Shows what THIS paper actually found, in its own words, next to the
+   domain-neutral "underlying pattern" block — so a domain expert sees both the
+   paper-specific claim and the shared abstraction, and never mistakes the
+   generic bridge phrase for the whole story. The quote is copied verbatim from
+   the abstract (pass_1 source_span), so it can be trusted as the paper's words. */
+.detailFinding {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 14px;
+  line-height: 1.62;
+  color: rgba(0, 0, 0, 0.82);
+  margin: 0 0 10px;
+}
+.detailQuote {
+  margin: 0;
+  padding: 8px 0 8px 14px;
+  border-left: 3px solid rgba(42, 63, 111, 0.35);
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 13.5px;
+  font-style: italic;
+  line-height: 1.6;
+  color: rgba(0, 0, 0, 0.62);
+}
+.detailQuoteAttr {
+  display: block;
+  margin-top: 6px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11px;
+  font-style: normal;
+  color: rgba(0, 0, 0, 0.42);
+}
+.detailConfidence {
+  margin-left: 7px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+.detailConfidenceHigh {
+  color: #2F6B3C;
+  background: rgba(47, 107, 60, 0.1);
+  border: 1px solid rgba(47, 107, 60, 0.28);
+}
+.detailConfidenceLow {
+  color: #8A5A00;
+  background: rgba(184, 134, 11, 0.1);
+  border: 1px solid rgba(184, 134, 11, 0.28);
+}
+
+/* ── Weak-match differences (professor feedback §4) ──────────────────────────
+   verify_hook.py enumerates the specific ways a candidate diverges from the
+   query. Surface them instead of a flat "disconnect", so the difference itself
+   is the useful signal. */
+.detailDiffList {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.detailDiffItem {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 1.55;
+  color: rgba(0, 0, 0, 0.6);
+  margin-bottom: 3px;
+}
+
+/* ── Self-serve feedback ── */
+.feedbackBlock { padding-bottom: 8px; }
+.feedbackRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+.feedbackBtn {
+  height: 30px;
+  padding: 0 13px;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+  background: #FFFFFF;
+  border-radius: 16px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.feedbackBtn:hover { background: rgba(0, 0, 0, 0.03); }
+.feedbackBtnWrong {
+  border-color: #B0553F;
+  background: rgba(176, 85, 63, 0.1);
+  color: #8F3F2C;
+}
+.feedbackBtnGood {
+  border-color: #3E8E5A;
+  background: rgba(62, 142, 90, 0.1);
+  color: #2C7045;
+}
+.feedbackThanks {
+  margin: 9px 0 0;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11.5px;
+  color: rgba(0, 0, 0, 0.5);
+}
+
+/* ── Inline card flag (low-friction, cross-domain cards) ── */
+.cardFlagRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+.cardFlagBtn {
+  border: 1px solid transparent;
+  background: none;
+  padding: 2px 6px;
+  margin-left: -6px;
+  border-radius: 5px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.46);
+  /* Dotted underline signals "this is an action you can take", so the resting
+     state never reads as a verdict the system already rendered. */
+  text-decoration: underline dotted rgba(0, 0, 0, 0.28);
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: color 0.12s, background 0.12s, border-color 0.12s;
+}
+.cardFlagBtn:hover {
+  color: #8F3F2C;
+  background: rgba(176, 85, 63, 0.07);
+}
+.cardFlagBtnActive {
+  color: #8F3F2C;
+  background: rgba(176, 85, 63, 0.1);
+  border-color: rgba(176, 85, 63, 0.3);
+  /* Confirmed state — drop the "actionable" underline; the filled chip + "You
+     flagged" copy already read as a committed user choice. */
+  text-decoration: none;
+}
+.cardFlagGood {
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  color: #2C7045;
+}
+
+/* ── Right-column tabs: Insights | Graph (2026-06-16) ── */
+.rightTabbed {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.rightTabs {
+  display: flex;
+  gap: 2px;
+  padding: 10px 16px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+  flex-shrink: 0;
+  background: #F4F4F5;
+}
+.rightTab {
+  position: relative;
+  border: none;
+  background: none;
+  padding: 7px 14px 10px;
+  font-family: 'Inter', 'Roboto', system-ui, sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: rgba(0, 0, 0, 0.42);
+  cursor: pointer;
+  transition: color 0.12s;
+}
+.rightTab:hover { color: rgba(0, 0, 0, 0.7); }
+.rightTabActive { color: #2A3F6F; }
+.rightTabActive::after {
+  content: "";
+  position: absolute;
+  left: 10px; right: 10px; bottom: -1px;
+  height: 2px;
+  background: #2A3F6F;
+  border-radius: 2px 2px 0 0;
+}
+.insightsScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px;
+}
+.graphTabWrap {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}

@@ -1,0 +1,29 @@
+.page {
+  position: relative;
+  min-height: 100vh;
+  background: transparent;
+  color: #f4ead8;
+}
+
+.page :global(nav) {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.page :global(nav) a,
+.page :global(nav) span { color: #f4ead8; }
+
+.page :global(nav) div a:hover { opacity: 0.55; }
+
+.main {
+  position: relative;
+  min-height: 100vh;
+  padding: 0;
+}
+
+@media (max-width: 768px) {
+  .main {
+    padding: 0;
+  }
+}
