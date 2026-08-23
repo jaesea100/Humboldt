@@ -59,8 +59,8 @@ came from dropping things nothing read, not from deleting corpus.
   pure encoder with no database coupling and `train_relevance_gate.py` still uses it.
 
 ### Added
-- A next step in README §8: 1,786 papers have all three passes but no
-  `vector_abstract`, so the strongest leg cannot see 16% of the corpus.
+- Recorded here rather than in the README: 1,786 papers have all three passes but
+  no `vector_abstract`, so the strongest leg cannot see 16% of the corpus.
   `embed_abstract.py` fixes that with no LLM cost and lifts the fully-complete set
   from 9,678 to ~11,464.
 

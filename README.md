@@ -21,7 +21,6 @@ Ask it about a trophic cascade in ecology and it surfaces a signalling cascade i
 5. [How it is evaluated](#5-how-it-is-evaluated)
 6. [Repository map](#6-repository-map)
 7. [Running it locally](#7-running-it-locally)
-8. [What I would do next](#8-what-i-would-do-next)
 
 ---
 
@@ -258,21 +257,6 @@ To run the backend with **no LLM key**, start it with `PUZZLE_QNORM=off uvicorn 
 Populating a corpus from scratch is a separate, long-running job: [`docs/guides/RUNBOOK_ingest_to_embed_pipeline.md`](docs/guides/RUNBOOK_ingest_to_embed_pipeline.md).
 
 More: [`docs/OPERATIONS.md`](docs/OPERATIONS.md) · [`docs/DEPLOY.md`](docs/DEPLOY.md) · [`docs/PRODUCT.md`](docs/PRODUCT.md)
-
-## 8. What I would do next
-
-Honestly assessed, in the order the evidence supports:
-
-1. **Re-weight toward the abstract leg** and drop the domain-neutral leg's ranking weight. The measurement says so; the shipped config predates the measurement.
-2. **Re-validate query normalisation** against the co-citation benchmark. Its evidence came from the circular metric, and its premise expired when the representation was fixed.
-3. **Find a genuinely independent second signal.** Fusion pays when systems agree on relevant documents and differ on irrelevant ones. Five legs from one encoder over overlapping text do not qualify — a graph or lexical signal that is actually independent might.
-4. **Re-examine whether domain-neutrality belongs in retrieval at all.** It may earn its place in *explaining* a match, or in filtering, without earning the highest ranking weight.
-5. **Backfill the missing abstract vectors.** 1,786 papers have all three
-   extraction passes but no `vector_abstract`, so the strongest leg cannot see
-   them — 16% of the corpus. `embed_abstract.py` is a local embedding job with no
-   LLM cost, and it would take the fully-complete set from 9,678 to ~11,464,
-   growing the benchmark pool as a side effect.
-6. **Absolute recall is 16% @100.** That is better than 12%, and it is not a working product yet.
 
 ---
 
