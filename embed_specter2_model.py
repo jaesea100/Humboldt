@@ -7,6 +7,14 @@ no network round-trip to check for updates.
 Heavy imports (torch/transformers/adapters) are deferred into `_load()` so
 merely importing this module stays instant for callers that don't need
 embeddings yet (mirrors embed_p2.py's lazy `SentenceTransformer` pattern).
+
+
+2026-08-23: the SPECTER2 *migration* is abandoned -- the three vector_*_specter2
+columns were dropped in migration 016 with zero rows ever populated, and
+server.py no longer has a PUZZLE_EMBED_MODEL switch. This file survives because
+it is a pure encoder with no database coupling, and train_relevance_gate.py
+still uses it to compare SPECTER2 against bge-large when training the ingest
+relevance classifier.
 """
 
 BASE_MODEL = "allenai/specter2_base"

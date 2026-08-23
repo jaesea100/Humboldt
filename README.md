@@ -121,7 +121,7 @@ OpenAlex API
 
 **Postgres as the whole data layer.** Supabase (Postgres 17) with `pgvector` and HNSW indexes. Thirteen numbered, reviewed migrations in [`migrations/`](migrations/) — including the one that discovered `hnsw.ef_search` had to be set per-transaction inside a `plpgsql` function because `ALTER DATABASE` is blocked on managed Supabase ([`001_hnsw_ef_search.sql`](migrations/001_hnsw_ef_search.sql)).
 
-**Multi-leg retrieval with normalised fusion.** Five retrieval legs — two dense mechanism vectors, a causal-summary vector, a raw-abstract vector, and a Postgres full-text lexical leg. They live on incomparable scales: the cosine legs measure mean ≈ 0.45 with σ ≈ 0.055; the lexical leg's `ts_rank_cd` measures 1.4–3.8 with σ ≈ 0.47. Summing them raw lets the lexical leg dictate the ranking regardless of its weight, so every leg is z-normalised first. Papers a leg did not return are imputed one step below that leg's weakest retrieved item rather than at 0.0 — imputing zero asserts "definitely irrelevant" and makes the fused score depend on which top-k each leg happened to return.
+**Multi-leg retrieval with normalised fusion.** Four retrieval legs — two dense mechanism vectors, a raw-abstract vector, and a Postgres full-text lexical leg. (A fifth, a causal-summary vector, was dropped in August 2026: it carried weight 0 by default, and the one configuration that leaned on it measured *worse* than the baseline it was meant to improve.) They live on incomparable scales: the cosine legs measure mean ≈ 0.45 with σ ≈ 0.055; the lexical leg's `ts_rank_cd` measures 1.4–3.8 with σ ≈ 0.47. Summing them raw lets the lexical leg dictate the ranking regardless of its weight, so every leg is z-normalised first. Papers a leg did not return are imputed one step below that leg's weakest retrieved item rather than at 0.0 — imputing zero asserts "definitely irrelevant" and makes the fused score depend on which top-k each leg happened to return.
 
 Full detail: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
@@ -230,7 +230,7 @@ Two processes: the Python backend and the Next.js front end.
 cp .env.example .env          # fill in SUPABASE_URL, SUPABASE_SERVICE_KEY, DEEPSEEK_API_KEY
 
 # 2. database
-#    apply migrations/000_schema.sql, then 001 … 014 in order
+#    apply migrations/000_schema.sql   (that is the whole setup)
 
 # 3. backend  (terminal 1, repo root)
 python3 -m venv venv && source venv/bin/activate
@@ -267,7 +267,12 @@ Honestly assessed, in the order the evidence supports:
 2. **Re-validate query normalisation** against the co-citation benchmark. Its evidence came from the circular metric, and its premise expired when the representation was fixed.
 3. **Find a genuinely independent second signal.** Fusion pays when systems agree on relevant documents and differ on irrelevant ones. Five legs from one encoder over overlapping text do not qualify — a graph or lexical signal that is actually independent might.
 4. **Re-examine whether domain-neutrality belongs in retrieval at all.** It may earn its place in *explaining* a match, or in filtering, without earning the highest ranking weight.
-5. **Absolute recall is 16% @100.** That is better than 12%, and it is not a working product yet.
+5. **Backfill the missing abstract vectors.** 1,786 papers have all three
+   extraction passes but no `vector_abstract`, so the strongest leg cannot see
+   them — 16% of the corpus. `embed_abstract.py` is a local embedding job with no
+   LLM cost, and it would take the fully-complete set from 9,678 to ~11,464,
+   growing the benchmark pool as a side effect.
+6. **Absolute recall is 16% @100.** That is better than 12%, and it is not a working product yet.
 
 ---
 

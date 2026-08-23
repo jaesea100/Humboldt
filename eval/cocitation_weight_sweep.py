@@ -67,7 +67,11 @@ REPORT = HERE / "cocitation_weight_sweep_results.json"
 OPENALEX_MAILTO = os.environ.get("OPENALEX_MAILTO", "")
 
 MAILTO = OPENALEX_MAILTO          # OpenAlex polite pool
-LEGS = ("p2", "p3", "causal", "abstract", "lexical")
+# 2026-08-23: the causal leg was removed. embeddings.vector_causal_summary was
+# dropped in migration 016 -- this script could no longer read it. Its measured
+# contribution was negative anyway: causal_max scored recall@100 0.1134 against
+# a 0.1194 baseline in the very run this script produced.
+LEGS = ("p2", "p3", "abstract", "lexical")
 
 
 def creds() -> tuple[str, str]:
@@ -166,14 +170,14 @@ def sweep(n_random: int, max_queries: int) -> None:
     if VECS.exists():
         d = np.load(VECS, allow_pickle=True)
         ids = d["ids"].tolist()
-        M = {leg: d[leg] for leg in ("p2", "p3", "causal", "abstract")}
+        M = {leg: d[leg] for leg in ("p2", "p3", "abstract")}
     else:
         cols = {"p2": "vector_canonical", "p3": "vector_p3",
-                "causal": "vector_causal_summary", "abstract": "vector_abstract"}
+                "abstract": "vector_abstract"}
         h = {"apikey": key, "Authorization": f"Bearer {key}"}
         ids, acc = [], {k: [] for k in cols}
         off = 0
-        # 150 rows/page, not 400: four 1024-dim vector columns is ~6.5MB of JSON
+        # 150 rows/page, not 400: three 1024-dim vector columns is ~5MB of JSON
         # per 400-row page and PostgREST returned HTTP 500 on it.
         PAGE = 150
         while True:
@@ -231,7 +235,7 @@ def sweep(n_random: int, max_queries: int) -> None:
          "Content-Type": "application/json"}
     for n, qid in enumerate(queries):
         i = idx[qid]
-        legs = {k: z(M[k] @ M[k][i]) for k in ("p2", "p3", "causal", "abstract")}
+        legs = {k: z(M[k] @ M[k][i]) for k in ("p2", "p3", "abstract")}
         lex = np.zeros(len(ids), dtype=np.float32)
         try:
             body = json.dumps({"query_text": texts.get(qid, "")[:2000],
@@ -246,7 +250,7 @@ def sweep(n_random: int, max_queries: int) -> None:
             print(f"  lexical failed for {qid}: {type(exc).__name__}")
         legs["lexical"] = z(lex)
         gold = np.array([idx[b] for b in pos_of[qid] if b in idx])
-        legs["p2"][i] = legs["p3"][i] = legs["causal"][i] = legs["abstract"][i] = -9e9
+        legs["p2"][i] = legs["p3"][i] = legs["abstract"][i] = -9e9
         legs["lexical"][i] = -9e9               # never retrieve the query itself
         per_q.append((legs, gold))
         if (n + 1) % 25 == 0:
@@ -266,14 +270,13 @@ def sweep(n_random: int, max_queries: int) -> None:
 
     results = []
     named = {
-        "baseline_0.45/0.55":  dict(p2=.45, p3=.55, causal=0, abstract=0, lexical=0),
-        "causal_max_grid":     dict(p2=0, p3=.70, causal=.30, abstract=0, lexical=0),
-        "p3_only":             dict(p2=0, p3=1, causal=0, abstract=0, lexical=0),
-        "p2_only":             dict(p2=1, p3=0, causal=0, abstract=0, lexical=0),
-        "abstract_only":       dict(p2=0, p3=0, causal=0, abstract=1, lexical=0),
-        "lexical_only":        dict(p2=0, p3=0, causal=0, abstract=0, lexical=1),
-        "multikind_start":     dict(p2=.25, p3=.25, causal=0, abstract=.30, lexical=.20),
-        "equal_5":             {k: 0.2 for k in LEGS},
+        "baseline_0.45/0.55":  dict(p2=.45, p3=.55, abstract=0, lexical=0),
+        "p3_only":             dict(p2=0, p3=1, abstract=0, lexical=0),
+        "p2_only":             dict(p2=1, p3=0, abstract=0, lexical=0),
+        "abstract_only":       dict(p2=0, p3=0, abstract=1, lexical=0),
+        "lexical_only":        dict(p2=0, p3=0, abstract=0, lexical=1),
+        "multikind_start":     dict(p2=.25, p3=.25, abstract=.30, lexical=.20),
+        "equal_4":             {k: 0.25 for k in LEGS},
     }
     for name, w in named.items():
         results.append({"name": name, "weights": w, **{f"recall@{k}": v

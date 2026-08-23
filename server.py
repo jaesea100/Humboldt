@@ -16,7 +16,7 @@
 #   2026-06-08  Added PUZZLE_QNORM query-side normalization (spike). When
 #               'classify', maps the query into the SAME canonical P3 phrase
 #               vocabulary the documents use (constrained DeepSeek classify,
-#               temp 0) and embeds THAT for the P3 leg ONLY (P2/causal keep the
+#               temp 0) and embeds THAT for the P3 leg ONLY (the other legs keep the
 #               raw query). Fixes the doc-classified / query-raw asymmetry that
 #               misroutes A2/E3 (see PLAN_A2E3G2_fix_2026-06-08.md).
 #               New: get_canonical_phrases(), classify_query_phrase().
@@ -63,24 +63,20 @@ deepseek = OpenAI(
 )
 
 embed_model = None
-EMBED_MODEL_NAME = os.environ.get("PUZZLE_EMBED_MODEL", "bge_large").strip().lower()
 
-# PUZZLE_CORPUS=backup routes ALL retrieval + enrichment reads to the pre-rebuild backup
-# tables (papers_backup_2026_07_04 etc.) and the *_backup match RPCs, so the old corpus can
-# be A/B-stress-tested against the live one without touching live data. Default = live corpus.
-BACKUP_MODE = os.environ.get("PUZZLE_CORPUS", "").strip().lower() == "backup"
-TBL_SUFFIX = "_backup_2026_07_04" if BACKUP_MODE else ""
-def _tbl(name):
-    return name + TBL_SUFFIX
-def _rpc(base):
-    if BACKUP_MODE:
-        return base + "_backup"
-    return base + "_specter2" if EMBED_MODEL_NAME == "specter2" else base
+# 2026-08-23: PUZZLE_CORPUS=backup and PUZZLE_EMBED_MODEL=specter2 are gone.
+# Both routed reads through the _tbl()/_rpc() indirection to tables and RPCs that
+# no longer exist:
+#   · the papers/pass_*/embeddings_backup_2026_07_04 snapshot was dropped (it was
+#     superseded by live data and had RLS disabled, exposing 34,769 rows);
+#   · the three *_specter2 vector columns were dropped with zero rows ever
+#     populated -- that migration was planned and never run.
+# Table and RPC names are now written literally at each call site.
 
 
 def get_embed_model():
     global embed_model
-    if embed_model is None and EMBED_MODEL_NAME == "bge_large":
+    if embed_model is None:
         print("Loading embedding model (first request only)...")
         embed_model = SentenceTransformer("BAAI/bge-large-en-v1.5")
         print("✓ Embedding model loaded")
@@ -402,7 +398,7 @@ def get_canonical_phrases():
     if _canonical_phrases is None:
         seen, start, page = [], 0, 1000
         while True:
-            rows = supabase.table(_tbl("pass_3")).select("domain_neutral_input") \
+            rows = supabase.table("pass_3").select("domain_neutral_input") \
                 .range(start, start + page - 1).execute().data
             if not rows:
                 break
@@ -915,9 +911,6 @@ def explain_results(query: str, results: list) -> list:
 # --------------------------------------------------
 
 def embed(text: str):
-    if EMBED_MODEL_NAME == "specter2":
-        import embed_specter2_model
-        return embed_specter2_model.embed([text])[0]
     model = get_embed_model()
     return model.encode(text).tolist()
 
@@ -927,7 +920,7 @@ def embed(text: str):
 # --------------------------------------------------
 
 def search_p2(query_vector, limit=50):
-    rpc_name = _rpc("match_papers")
+    rpc_name = "match_papers"
     return {
         r["paper_id"]: r["similarity"]
         for r in supabase.rpc(rpc_name, {
@@ -938,21 +931,10 @@ def search_p2(query_vector, limit=50):
 
 
 def search_p3(query_vector, limit=50):
-    rpc_name = _rpc("match_papers_p3")
+    rpc_name = "match_papers_p3"
     return {
         r["paper_id"]: r["similarity"]
         for r in supabase.rpc(rpc_name, {
-            "query_embedding": query_vector,
-            "match_count": limit
-        }).execute().data
-    }
-
-
-def search_causal(query_vector, limit=50):
-    """Pass-1 faithful-causal-summary vector search (RPC added in migration 003)."""
-    return {
-        r["paper_id"]: r["similarity"]
-        for r in supabase.rpc(_rpc("match_papers_causal"), {
             "query_embedding": query_vector,
             "match_count": limit
         }).execute().data
@@ -972,7 +954,7 @@ def search_abstract(query_vector, limit=50):
     """
     return {
         r["paper_id"]: r["similarity"]
-        for r in supabase.rpc(_rpc("match_papers_abstract"), {
+        for r in supabase.rpc("match_papers_abstract", {
             "query_embedding": query_vector,
             "match_count": limit
         }).execute().data
@@ -994,7 +976,7 @@ def search_lexical(query_text, limit=50):
         return {}
     return {
         r["paper_id"]: r["similarity"]
-        for r in supabase.rpc(_rpc("match_papers_lexical"), {
+        for r in supabase.rpc("match_papers_lexical", {
             "query_text": query_text,
             "match_count": limit
         }).execute().data
@@ -1014,51 +996,53 @@ def search_lexical(query_text, limit=50):
 #          degeneracy revealed that the space itself is the weak one.
 #          See docs/decisions/RESULTS_fusion_weights_cocitation_2026-07-30.md
 # P2     = ontology / precision space.
-# causal = Pass-1 faithful causal summary — computed by embed_p2.py but previously
-#          unused in retrieval. weight_sweep.py showed it adds complementary
-#          family signal (best grid cell P3=0.70/causal=0.30 beat 0.45/0.55/0).
+#
+# 2026-08-23: the causal leg is GONE. embeddings.vector_causal_summary was
+# dropped -- it carried weight 0 by default, and the one configuration that
+# leaned on it (causal_max) measured recall@100 0.1134 against a 0.1194
+# baseline, i.e. worse than the thing it was meant to improve. The only
+# evidence for it came from weight_sweep.py, whose objective was circular.
+# It is regenerable from pass_2.causal_summary if that ever changes.
 #
 # Weights are preset-selectable via env var PUZZLE_FUSION so the live config can
 # be A/B'd against the harness WITHOUT a code change. Default = baseline, so
 # behavior is identical to before unless a preset is set.
-#     PUZZLE_FUSION=baseline    -> 0.45 / 0.55 / 0.00   (current production; default)
-#     PUZZLE_FUSION=balanced    -> 0.20 / 0.55 / 0.25   (keeps precision, adds causal)
-#     PUZZLE_FUSION=causal_max  -> 0.00 / 0.70 / 0.30   (grid mech_acc max; drops P2)
-# Ad-hoc override: PUZZLE_W_P2 / PUZZLE_W_P3 / PUZZLE_W_CAUSAL (floats).
+#     PUZZLE_FUSION=baseline    -> P2 0.45 / P3 0.55            (default)
+#     PUZZLE_FUSION=multikind   -> P2 .25 / P3 .25 / abs .30 / lex .20
+# Ad-hoc override: PUZZLE_W_P2 / PUZZLE_W_P3 / PUZZLE_W_ABSTRACT / PUZZLE_W_LEXICAL.
 # --------------------------------------------------
 
-# Weights are (P2, P3, causal, abstract, lexical).
+# Weights are (P2, P3, abstract, lexical).
+# `balanced` and `causal_max` were removed with the causal leg on 2026-08-23 --
+# both existed only to weight it.
 FUSION_PRESETS = {
-    "baseline":   (0.45, 0.55, 0.00, 0.00, 0.00),
-    "balanced":   (0.20, 0.55, 0.25, 0.00, 0.00),
-    "causal_max": (0.00, 0.70, 0.30, 0.00, 0.00),
+    "baseline":   (0.45, 0.55, 0.00, 0.00),
     # 2026-07-30: the first preset with signals of more than one KIND. Weights
     # are a starting point to be swept against co-citation ground truth by
     # cocitation_weight_sweep.py -- NOT tuned numbers. Do not ship as default
     # until that sweep has run.
-    "multikind":  (0.25, 0.25, 0.00, 0.30, 0.20),
+    "multikind":  (0.25, 0.25, 0.30, 0.20),
 }
 
 
 def _load_weights():
     preset = os.environ.get("PUZZLE_FUSION", "baseline").strip().lower()
     w = FUSION_PRESETS.get(preset, FUSION_PRESETS["baseline"])
-    w2, w3, wc, wa, wl = w
+    w2, w3, wa, wl = w
     w2 = float(os.environ.get("PUZZLE_W_P2", w2))
     w3 = float(os.environ.get("PUZZLE_W_P3", w3))
-    wc = float(os.environ.get("PUZZLE_W_CAUSAL", wc))
     wa = float(os.environ.get("PUZZLE_W_ABSTRACT", wa))
     wl = float(os.environ.get("PUZZLE_W_LEXICAL", wl))
-    return w2, w3, wc, wa, wl
+    return w2, w3, wa, wl
 
 
-P2_WEIGHT, P3_WEIGHT, CAUSAL_WEIGHT, ABSTRACT_WEIGHT, LEXICAL_WEIGHT = _load_weights()
+P2_WEIGHT, P3_WEIGHT, ABSTRACT_WEIGHT, LEXICAL_WEIGHT = _load_weights()
 # Score normalisation, default ON. See _znorm for why.
 ZNORM = os.environ.get("PUZZLE_ZNORM", "on").strip().lower() in ("on", "1", "true", "yes")
 print(f"[fusion] preset={os.environ.get('PUZZLE_FUSION','baseline')} "
-      f"P2={P2_WEIGHT} P3={P3_WEIGHT} causal={CAUSAL_WEIGHT} "
+      f"P2={P2_WEIGHT} P3={P3_WEIGHT} "
       f"abstract={ABSTRACT_WEIGHT} lexical={LEXICAL_WEIGHT} znorm={ZNORM}")
-print(f"[embed] model={EMBED_MODEL_NAME}")
+print("[embed] model=BAAI/bge-large-en-v1.5 (1024-dim)")
 
 
 def _znorm(m: dict) -> tuple[dict, float]:
@@ -1097,13 +1081,12 @@ def _znorm(m: dict) -> tuple[dict, float]:
     return z, min(z.values()) - 0.5
 
 
-def fuse_scores(p2_map: dict, p3_map: dict, causal_map: dict | None = None,
+def fuse_scores(p2_map: dict, p3_map: dict,
                 abstract_map: dict | None = None,
                 lexical_map: dict | None = None) -> dict:
     legs = [
         (P2_WEIGHT,       p2_map or {}),
         (P3_WEIGHT,       p3_map or {}),
-        (CAUSAL_WEIGHT,   causal_map or {}),
         (ABSTRACT_WEIGHT, abstract_map or {}),
         (LEXICAL_WEIGHT,  lexical_map or {}),
     ]
@@ -1242,7 +1225,7 @@ def _unit(v):
     return a / (np.linalg.norm(a) + 1e-9)
 
 
-def backfill_legs(union_ids: set, p2_map: dict, p3_map: dict, causal_map: dict,
+def backfill_legs(union_ids: set, p2_map: dict, p3_map: dict,
                   query_vec, p3_vec, abstract_map: dict | None = None) -> None:
     """Fill true per-leg cosine for candidates missing from a weighted leg's
     top-k (mutates the maps in place). No-op when PUZZLE_FILL_LEGS is off.
@@ -1259,8 +1242,6 @@ def backfill_legs(union_ids: set, p2_map: dict, p3_map: dict, causal_map: dict,
         legs.append((p2_map, _unit(query_vec), "vector_canonical"))
     if P3_WEIGHT > 0:
         legs.append((p3_map, _unit(p3_vec), "vector_p3"))
-    if CAUSAL_WEIGHT > 0:
-        legs.append((causal_map, _unit(query_vec), "vector_causal_summary"))
     if ABSTRACT_WEIGHT > 0 and abstract_map is not None:
         legs.append((abstract_map, _unit(query_vec), "vector_abstract"))
 
@@ -1274,7 +1255,7 @@ def backfill_legs(union_ids: set, p2_map: dict, p3_map: dict, causal_map: dict,
     rows = {}
     ids = list(needed)
     for i in range(0, len(ids), 100):
-        for r in supabase.table(_tbl("embeddings")).select(cols).in_(
+        for r in supabase.table("embeddings").select(cols).in_(
             "paper_id", ids[i:i + 100]
         ).execute().data:
             rows[r["paper_id"]] = r
@@ -1367,19 +1348,25 @@ def apply_causal_tiebreak(ranked_ids: list, fused: dict, query_vec):
         if not tied:
             return ranked_ids, {}
 
+        # 2026-08-23: this used vector_causal_summary, which no longer exists.
+        # vector_abstract replaces it as the tiebreak signal: it is the strongest
+        # single space on the co-citation benchmark and carries weight 0 under
+        # the default preset, so it stays independent of the fused score it is
+        # breaking ties in. Rows without it fall to -1.0 and sort last, exactly
+        # as missing causal vectors did.
         qv = _unit(query_vec)
-        causal = {}
+        tiebreak = {}
         for k in range(0, len(tied), 100):
-            for r in supabase.table(_tbl("embeddings")).select(
-                "paper_id, vector_causal_summary"
+            for r in supabase.table("embeddings").select(
+                "paper_id, vector_abstract"
             ).in_("paper_id", tied[k:k + 100]).execute().data:
-                pv = _parse_vec(r.get("vector_causal_summary"))
-                causal[r["paper_id"]] = float(np.dot(qv, _unit(pv))) if pv is not None else -1.0
+                pv = _parse_vec(r.get("vector_abstract"))
+                tiebreak[r["paper_id"]] = float(np.dot(qv, _unit(pv))) if pv is not None else -1.0
 
         new_order, display = [], {}
         for g in groups:
             if len(g) > 1:
-                g = sorted(g, key=lambda pid: causal.get(pid, -1.0), reverse=True)
+                g = sorted(g, key=lambda pid: tiebreak.get(pid, -1.0), reverse=True)
                 base = round(fused.get(g[0], 0.0), 4)
                 for idx, pid in enumerate(g):
                     display[pid] = round(base - idx * 1e-4, 6)  # visibly distinct, order-preserving
@@ -1469,7 +1456,7 @@ def _fetch_families(paper_ids: list) -> dict:
     """paper_id -> mechanism_family, for the recall diagnostic (debug_pool)."""
     out = {}
     for i in range(0, len(paper_ids), 100):
-        rows = supabase.table(_tbl("pass_3")).select(
+        rows = supabase.table("pass_3").select(
             "paper_id, mechanism_family"
         ).in_("paper_id", paper_ids[i:i+100]).execute().data
         for r in rows:
@@ -1483,7 +1470,7 @@ def _fetch_neutral_fields(paper_ids: list) -> dict:
     rerank before the domain cap without fetching full abstracts."""
     out = {}
     for i in range(0, len(paper_ids), 100):
-        rows = supabase.table(_tbl("pass_3")).select(
+        rows = supabase.table("pass_3").select(
             "paper_id, structural_principle, system_dynamics, domain_neutral_output"
         ).in_("paper_id", paper_ids[i:i+100]).execute().data
         for r in rows:
@@ -1563,7 +1550,7 @@ def apply_domain_cap(ranked_ids: list, domain_lookup: dict,
 def fetch_domains(paper_ids: list) -> dict:
     domain_lookup = {}
     for i in range(0, len(paper_ids), 100):
-        batch = supabase.table(_tbl("papers")).select("paper_id, domain").in_(
+        batch = supabase.table("papers").select("paper_id, domain").in_(
             "paper_id", paper_ids[i:i+100]
         ).execute().data
         for r in batch:
@@ -1576,11 +1563,10 @@ def fetch_domains(paper_ids: list) -> dict:
 # --------------------------------------------------
 
 def enrich_papers(paper_ids: list, p2_map: dict, p3_map: dict, fused_map: dict,
-                  causal_map: dict | None = None, rerank_map: dict | None = None) -> list:
+                  rerank_map: dict | None = None) -> list:
     if not paper_ids:
         return []
 
-    causal_map = causal_map or {}
     rerank_map = rerank_map or {}   # raw cross-encoder scores (empty when rerank off)
     enriched = {
         pid: {
@@ -1588,7 +1574,6 @@ def enrich_papers(paper_ids: list, p2_map: dict, p3_map: dict, fused_map: dict,
             "score":        round(fused_map.get(pid, 0.0), 4),
             "score_p2":     round(p2_map.get(pid, 0.0), 4),
             "score_p3":     round(p3_map.get(pid, 0.0), 4),
-            "score_causal": round(causal_map.get(pid, 0.0), 4),
             "score_rerank": round(rerank_map.get(pid, 0.0), 4) if rerank_map else None,
         }
         for pid in paper_ids
@@ -1597,7 +1582,7 @@ def enrich_papers(paper_ids: list, p2_map: dict, p3_map: dict, fused_map: dict,
     def batch_fetch(table, select, ids):
         rows = []
         for i in range(0, len(ids), 100):
-            batch = supabase.table(_tbl(table)).select(select).in_("paper_id", ids[i:i+100]).execute().data
+            batch = supabase.table(table).select(select).in_("paper_id", ids[i:i+100]).execute().data
             rows.extend(batch)
         return rows
 
@@ -1726,7 +1711,7 @@ def lexical_pin_ids(query: str) -> list:
     if m:
         doi_core = m.group(0).rstrip(").,;").lower()
         try:
-            rows = (supabase.table(_tbl("papers")).select("paper_id,title")
+            rows = (supabase.table("papers").select("paper_id,title")
                     .ilike("doi", f"%{doi_core}%").limit(1).execute().data)
             if rows:
                 return [{"paper_id": rows[0]["paper_id"], "match": "doi"}]
@@ -1739,7 +1724,7 @@ def lexical_pin_ids(query: str) -> list:
     # Escape ILIKE wildcards so a title containing % or _ still matches literally.
     try:
         q_ilike = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        rows = (supabase.table(_tbl("papers")).select("paper_id,title")
+        rows = (supabase.table("papers").select("paper_id,title")
                 .ilike("title", q_ilike).limit(2).execute().data)   # no wildcards => exact, case-insensitive
         if len(rows) == 1:
             return [{"paper_id": rows[0]["paper_id"], "match": "title_exact"}]
@@ -1755,7 +1740,7 @@ def lexical_pin_ids(query: str) -> list:
     # and title word sets almost fully overlap (a whole-title paste), so topical
     # phrases that merely share a keyword never pin.
     try:
-        rows = (supabase.table(_tbl("papers")).select("paper_id,title")
+        rows = (supabase.table("papers").select("paper_id,title")
                 .text_search("title", q, options={"type": "plain", "config": "english"})
                 .limit(10).execute().data)
     except Exception as e:
@@ -1781,7 +1766,7 @@ def fetch_paper_vectors(paper_id: str):
     pinned paper are genuinely related to it (not a vector search over the DOI
     string, which is noise)."""
     try:
-        rows = (supabase.table(_tbl("embeddings"))
+        rows = (supabase.table("embeddings")
                 .select("vector_canonical,vector_p3").eq("paper_id", paper_id)
                 .limit(1).execute().data)
     except Exception as e:
@@ -1879,7 +1864,7 @@ def query(request: QueryRequest, user=Depends(require_user), _rl=Depends(rate_li
     fetch_limit = max(50, top_k * 4)
 
     # Query-side normalization (PUZZLE_QNORM=classify): map the query into the P3
-    # phrase vocabulary and embed THAT for the P3 leg only. P2/causal keep the
+    # phrase vocabulary and embed THAT for the P3 leg only. Other legs keep the
     # raw query. p3_phrase is None (=> raw query for P3) when qnorm is off or the
     # classifier abstains, so baseline behavior is preserved.
     # QNORM modes: 'family' (classify -> family -> curated neutral phrase, robust),
@@ -1923,7 +1908,6 @@ def query(request: QueryRequest, user=Depends(require_user), _rl=Depends(rate_li
     p2_map = search_p2(query_vector, limit=fetch_limit)
     p3_map = search_p3(p3_vector, limit=fetch_limit)
     # Only query a space when it carries weight (saves an RPC on baseline).
-    causal_map   = search_causal(query_vector, limit=fetch_limit)  if CAUSAL_WEIGHT   > 0 else {}
     abstract_map = search_abstract(query_vector, limit=fetch_limit) if ABSTRACT_WEIGHT > 0 else {}
     # The lexical leg takes TEXT, not a vector, and deliberately uses the raw
     # search_query rather than the qnorm-rerouted P3 phrase: substituting a
@@ -1933,10 +1917,10 @@ def query(request: QueryRequest, user=Depends(require_user), _rl=Depends(rate_li
     lexical_map  = search_lexical(search_query, limit=fetch_limit) if LEXICAL_WEIGHT  > 0 else {}
     # Backfill true per-leg cosine for the candidate pool so P3-only hits don't
     # collapse to an identical fused score (the 0.45 tie). No-op unless enabled.
-    backfill_legs(set(p2_map) | set(p3_map) | set(causal_map) | set(abstract_map),
-                  p2_map, p3_map, causal_map, query_vector, p3_vector,
+    backfill_legs(set(p2_map) | set(p3_map) | set(abstract_map),
+                  p2_map, p3_map, query_vector, p3_vector,
                   abstract_map)
-    fused  = fuse_scores(p2_map, p3_map, causal_map, abstract_map, lexical_map)
+    fused  = fuse_scores(p2_map, p3_map, abstract_map, lexical_map)
 
     # Exact-title / DOI short-circuit (§2). `pins` was computed up front (it also
     # drives §14 related mode). Pin the matching paper above the vector pool with
@@ -2015,7 +1999,7 @@ def query(request: QueryRequest, user=Depends(require_user), _rl=Depends(rate_li
         top_ids = pinned_ids + [pid for pid in top_ids if pid not in set(pinned_ids)]
         top_ids = top_ids[:top_k]
 
-    results = enrich_papers(top_ids, p2_map, p3_map, fused, causal_map, rerank_map)
+    results = enrich_papers(top_ids, p2_map, p3_map, fused, rerank_map)
     # Tag pinned results so the UI can label them "exact title/DOI match" rather
     # than implying a vector-similarity score.
     for r in results:
@@ -2066,12 +2050,11 @@ def query(request: QueryRequest, user=Depends(require_user), _rl=Depends(rate_li
         "scoring": {
             "method":      "fused_" + "_".join(
                 n for n, w in (("p2", P2_WEIGHT), ("p3", P3_WEIGHT),
-                               ("causal", CAUSAL_WEIGHT), ("abstract", ABSTRACT_WEIGHT),
+                               ("abstract", ABSTRACT_WEIGHT),
                                ("lexical", LEXICAL_WEIGHT)) if w > 0) or "fused_none",
             "preset":      os.environ.get("PUZZLE_FUSION", "baseline"),
             "p2_weight":       P2_WEIGHT,
             "p3_weight":       P3_WEIGHT,
-            "causal_weight":   CAUSAL_WEIGHT,
             "abstract_weight": ABSTRACT_WEIGHT,
             "lexical_weight":  LEXICAL_WEIGHT,
             "znorm":           ZNORM,

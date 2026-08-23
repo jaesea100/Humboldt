@@ -24,6 +24,14 @@ RAW, matching the server's rewrite=False path — which is how categories A/E
 (incl. A2, E3) are actually scored. To test rewrite, flip `use_rewrite` in
 stress_test_base.py line ~489 to always-True and re-run the harness.
 Keep the two experiments separate so you know which lever moved the number.
+
+
+NO LONGER RUNNABLE (2026-08-23). This script reads embeddings.vector_causal_summary,
+which was dropped in migration 016. It is kept because the *story* matters, not the
+output: its objective was mech_acc, and vector_p3 embeds a sentence that is a pure
+function of mechanism_family -- so the objective rewarded the leg encoding its own
+answer and was maximised by pushing that leg to 1.0 regardless of retrieval quality.
+Every number it ever produced was an artefact. Use cocitation_weight_sweep.py.
 """
 import os, sys, time, argparse
 import numpy as np

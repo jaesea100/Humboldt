@@ -2,6 +2,10 @@
 
 How Puzzle works, end to end. Current as of 2026-06-08.
 
+> **Cleanup note (2026-08-23).** The causal retrieval leg and the SPECTER2
+> columns described below are **gone** — see §3 and §4. `embeddings` now holds
+> three vectors per paper, all bge-large 1024-dim.
+
 > **Snapshot note (added 2026-08-22).** The per-family paper counts in §2 and the
 > "8 domains" figure are a 2026-06-08 snapshot of a 5,686-paper corpus. The corpus
 > later grew to roughly 13,500 papers across 15 fields. The *structure* described
@@ -24,7 +28,7 @@ OpenAlex API → ingest.py → pass1.py → pass2.py → pass3.py → embed_p2.p
 | Pass 1 | `pass1.py` | Faithful causal extraction (DeepSeek, temp 0.0) — what causes what | `pass_1` |
 | Pass 2 | `pass2.py` | Ontology labels (mechanism_types, system_type, effect_type) + a deterministic `canonical_sentence` | `pass_2` |
 | Pass 3 | `pass3.py` | Mechanism **family** + `structural_principle` + `system_dynamics`, then a deterministic `PHRASE_MAP` lookup → a domain-neutral canonical phrase | `pass_3` |
-| Embed | `embed_p2.py`, `embed_p3.py` | 768-dim vectors (allenai/specter2, base + proximity adapter) — *target model, migration pending* | `embeddings` |
+| Embed | `embed_p2.py`, `embed_p3.py`, `embed_abstract.py` | 1024-dim vectors (`BAAI/bge-large-en-v1.5`) | `embeddings` |
 | Serve | `server.py` | FastAPI `/query` retrieval | — |
 
 `pass3_rephrase.py` is a **tool** (not in the main pipeline): it re-derives P3 for specific paper IDs (`--rephrase-ids …`) and imports `pass3.py` as its base.
@@ -48,10 +52,17 @@ Thin families (hierarchical, oscillatory, diffusion, network) are the demo soft 
 
 ## 3. Embeddings (the `embeddings` table)
 
-Three vectors per paper, all specter2 768-dim *(target — currently bge-large 1024-dim in production; migration pending, see `docs/decisions/`)*:
+Three vectors per paper, all `BAAI/bge-large-en-v1.5` at **1024 dimensions**:
 - `vector_canonical` (**P2**) — embedding of the P2 canonical sentence. Carries topical/domain signal (clusters by field).
-- `vector_p3` (**P3**) — embedding of the P3 canonical phrase. Domain-neutral; this is the cross-domain signal.
-- `vector_causal_summary` (**P1**) — embedding of the faithful causal summary. Available but weight 0 by default.
+- `vector_p3` (**P3**) — embedding of the P3 canonical phrase. Domain-neutral; this was meant to be the cross-domain signal. Flagged stale since 2026-07-29 — the vectors were built from the pre-backfill text and need recomputing.
+- `vector_abstract` — embedding of the raw abstract. The strongest single space on the co-citation benchmark. Populated for 9,684 of 11,470 rows, so ~16% of the corpus is invisible to this leg.
+
+**Removed 2026-08-23** (migration 016): `vector_causal_summary` (weight 0 by
+default; the `causal_max` config measured recall@100 0.1134 against a 0.1194
+baseline), `vector_mechanism_types` and `vector_constraints` (never read), and
+the three `*_specter2` columns (zero rows ever populated — that migration was
+specified in 006/007 and never run). The SPECTER2 migration is **not** pending;
+it is abandoned. Dropping these took the database from 1,192 MB to 465 MB.
 
 `embed_p2.py` builds P2 (+ causal); `embed_p3.py --null-only` builds P3 (paginated).
 
@@ -61,7 +72,7 @@ Flow per query:
 1. Embed the query (raw, or DeepSeek-rewritten if `rewrite=true`).
 2. **Query-side normalization (qnorm, default ON):** classify the query into one of the 10 families → map to a curated domain-neutral phrase → blend its vector with the raw query vector for the **P3 leg only** (`p3 = (1-b)·raw + b·phrase`, `b=0.7`). P2 and causal keep the raw query. Fixes the "documents are classified but the query was matched raw" asymmetry that misrouted A2/E3/G2.
 3. Vector search each space (top-`fetch_limit`, HNSW `ef_search=200` baked DB-side).
-4. **Fuse:** `score = Σ wᵢ · z(legᵢ)` over five legs — P2, P3, causal, **abstract**, **lexical** (default `0.45 / 0.55 / 0 / 0 / 0`, i.e. unchanged until the sweep runs).
+4. **Fuse:** `score = Σ wᵢ · z(legᵢ)` over four legs — P2, P3, **abstract**, **lexical** (default `0.45 / 0.55 / 0 / 0`, i.e. unchanged until the sweep runs). The causal leg was removed 2026-08-23 along with its column.
    - Every leg is **z-normalised** first (`PUZZLE_ZNORM`, default on). Legs are on incomparable scales: the cosine legs measure mean ≈0.45 / std ≈0.055, the lexical leg's `ts_rank_cd` measures 1.4–3.8 / std 0.47. Raw summation would let lexical dictate the order regardless of its weight. ([Bruch et al., TOIS 2023](https://arxiv.org/abs/2210.11934): the *choice* of normalisation is rank-equivalent; having one is what matters.)
    - Papers a leg did not return are imputed **one step below that leg's weakest retrieved item**, not `0.0`. Raw-0 imputation asserted "orthogonal" and made the fused score depend on which top-k each leg happened to return.
    - `abstract` and `lexical` were added 2026-07-30 (migration 014). Fusion gains come from combining *different kinds* of signal — Mercury measured dense-alone recall@100 0.7237 → 0.7874 adding lexical → 0.8473 adding SPECTER. The three original legs are all BGE embeddings of overlapping text (measured pairwise Spearman 0.61–0.78).
@@ -78,19 +89,23 @@ Scoring/diagnostic fields are echoed in the `/query` response `scoring` block (p
 |---|---|---|
 | `PUZZLE_QNORM` | `family` | Query-side normalization mode: `off` \| `family` \| `phrase`. |
 | `PUZZLE_QNORM_BLEND` | `0.7` | P3 vector = (1-b)·raw + b·phrase. 1.0 = full replace, 0.0 = raw. |
-| `PUZZLE_FUSION` | `baseline` | Fusion preset: `baseline` (0.45/0.55/0/0/0) \| `balanced` \| `causal_max` \| `multikind` (adds abstract+lexical; **starting point, not tuned**). |
-| `PUZZLE_W_P2` / `_P3` / `_CAUSAL` / `_ABSTRACT` / `_LEXICAL` | — | Per-leg weight overrides (floats). |
+| `PUZZLE_FUSION` | `baseline` | Fusion preset: `baseline` (P2 0.45 / P3 0.55) \| `multikind` (adds abstract+lexical; **starting point, not tuned**). `balanced` and `causal_max` were removed with the causal leg. |
+| `PUZZLE_W_P2` / `_P3` / `_ABSTRACT` / `_LEXICAL` | — | Per-leg weight overrides (floats). `_CAUSAL` is gone. |
 | `PUZZLE_ZNORM` | `on` | z-normalise each leg before fusing. Required once a non-cosine leg (lexical) carries weight. |
 | `PUZZLE_RERANK` | `off` | Cross-encoder reranker: `off` \| `cross_encoder`. (`llm` not implemented.) |
 | `PUZZLE_RERANK_ALPHA` | `1.0` | Rerank blend weight when on. |
-| `PUZZLE_TIEBREAK` | `on` | Reorder only exactly-tied fused scores by P1 causal cosine + give distinct display scores. Ranking-preserving (non-tied order/scores unchanged); fixes the P3-collapse "0.45 tie." A/B: held 26/28, mech 0.921. |
+| `PUZZLE_TIEBREAK` | `on` | Reorder only exactly-tied fused scores by abstract-vector cosine (was P1 causal until 2026-08-23) + give distinct display scores. Ranking-preserving (non-tied order/scores unchanged); fixes the P3-collapse "0.45 tie." A/B: held 26/28, mech 0.921. |
 | `PUZZLE_FILL_LEGS` | `off` | **Rejected experiment.** Backfilled true cosine for missing legs; regressed cross-domain (26/28→24/28, A2 5 domains→1). Left in tree as a documented dead-end. |
 | `rewrite` (per-request) | `false` | DeepSeek query rewrite before embedding (negation/counterfactual). |
 | `debug_pool` (per-request) | `false` | Return the pre-cap/pre-rerank candidate-pool families (diagnostic). |
 
 ## 6. Database
 
-Supabase project `emaurudvdumnzyiyujvw` (Postgres 17 + pgvector, HNSW). Tables: `papers`, `pass_1`, `pass_2`, `pass_3`, `embeddings`. RPCs `match_papers`, `match_papers_p3`, `match_papers_causal` (plpgsql, `SET LOCAL hnsw.ef_search = 200`).
+Supabase (Postgres 17 + pgvector, HNSW). Tables: `papers`, `pass_1`, `pass_2`,
+`pass_3`, `embeddings`, plus `search_history`, `result_feedback` and three log
+tables. RPCs: `match_papers`, `match_papers_p3` (plpgsql, `SET LOCAL
+hnsw.ef_search = 200`), `match_papers_abstract` and `match_papers_lexical`.
+`migrations/000_schema.sql` is the authoritative definition.
 
 ## 7. Key design decisions
 

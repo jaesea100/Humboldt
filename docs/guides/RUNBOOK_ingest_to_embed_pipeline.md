@@ -160,21 +160,22 @@ HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 venv/bin/python -u embed_p2.py        > 
 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 venv/bin/python -u embed_p2.py --p3   > data/runs/embed_p3.log 2>&1
 ```
 
-- **P2** writes `vector_canonical` (primary), `vector_mechanism_types`,
-  `vector_causal_summary`, `vector_constraints`.
+- **P2** writes `vector_canonical`. (Until 2026-08-23 it also wrote
+  `vector_mechanism_types`, `vector_causal_summary` and `vector_constraints`;
+  migration 016 dropped all three — none was ever read by retrieval.)
 - **P3** writes `vector_p3` (weighted highest in retrieval).
 - Serial + local-CPU; P2 on ~8k papers is ~50 min, P3 is faster.
 - The old **1000-row cap bug is fixed** (§7.5) — a single `--p3` run now covers the whole
   corpus. If you're on an older checkout, loop `--p3` until it reports "Found 0".
-- SPECTER2 vectors (optional A/B model, `PUZZLE_EMBED_MODEL=specter2`) are a **separate**
-  step: `venv/bin/python embed_specter2_backfill.py`. The default bge path does not need them.
+- SPECTER2 is **abandoned**. The three `vector_*_specter2` columns were dropped in
+  migration 016 with zero rows ever populated, and `PUZZLE_EMBED_MODEL` no longer
+  exists. Everything is `BAAI/bge-large-en-v1.5` at 1024 dimensions.
 
 **Verify coverage:**
 ```sql
 select
   (select count(*) from embeddings where vector_canonical is not null) as has_p2,
   (select count(*) from embeddings where vector_p3 is not null)        as has_p3,
-  (select count(*) from embeddings where vector_causal_summary is not null) as has_causal,
   (select count(*) from pass_3) as pass_3;
 ```
 `has_p3` should ≈ `pass_3` (a few papers with empty `canonical_sentence_p3` are correctly skipped).

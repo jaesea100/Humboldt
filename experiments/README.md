@@ -25,8 +25,8 @@ started as a script in this directory.
 
 **Shell A/B harnesses** — each boots the server twice with different flags and
 diffs the stress-suite result. `run_qnorm_ab.sh`, `run_qnorm_blend_sweep.sh`,
-`run_domaincap_ab.sh`, `run_stage1_ab.sh`, `run_specter2_ab.sh`,
-`diag_recall.sh`, `diag_qnorm.sh`.
+`run_domaincap_ab.sh`, `run_stage1_ab.sh`, `diag_recall.sh`, `diag_qnorm.sh`.
+(`run_specter2_ab.sh` was removed 2026-08-23 with the `PUZZLE_EMBED_MODEL` flag.)
 
 Output files (`*.json`, `*.csv`) are gitignored — they are run artifacts, not
 source. Re-run the script to regenerate.

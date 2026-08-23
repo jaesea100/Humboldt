@@ -1,6 +1,8 @@
 -- ============================================================================
 -- 000_schema.sql — bootstrap schema for a fresh Postgres/Supabase project.
 --
+--   v1.1  2026-08-23  Regenerated after the storage cleanup: six unused vector
+--                     columns and the 2026-07-04 backup tables were dropped.
 --   v1.0  2026-08-22
 --
 -- WHY THIS FILE EXISTS
@@ -14,18 +16,20 @@
 --   memory.
 --
 -- HOW TO APPLY
---   Run this file first, then 001 … 014 in order. Because this snapshot is
---   taken from the database *after* those migrations were applied, re-running
---   them is a no-op — every one of them is written with IF NOT EXISTS or
---   CREATE OR REPLACE. Applying them anyway keeps the numbering honest and
---   preserves the change history they document.
+--   Run this file. That is the whole setup.
+--
+--   Do NOT then replay 001-016 on top of it. This is a snapshot of the CURRENT
+--   schema, so the history no longer applies to it: 003 creates an RPC over
+--   vector_causal_summary and 005 hardens that RPC, and both were dropped by 016.
+--   Replaying them fails with `column "vector_causal_summary" does not exist`.
+--   001-016 are the change log -- read them for the reasoning, do not run them.
 --
 -- WHAT IS NOT HERE
 --   · The corpus. ~13,500 papers of derived data lives in these tables; it is
 --     not in this repository and cannot be. See README §7.
---   · The papers/pass_*/embeddings_backup_2026_07_04 tables. Those are an
---     operational snapshot from a re-ingest, not part of the schema.
---   · The *_backup() RPC variants that read them.
+--   · The papers/pass_*/embeddings_backup_2026_07_04 tables and their *_backup()
+--     RPCs. Dropped 2026-08-23 -- superseded by live data, and they had RLS
+--     disabled, leaving 34,769 rows reachable with the publishable key.
 -- ============================================================================
 
 -- ── Extensions ──────────────────────────────────────────────────────────────
@@ -105,20 +109,21 @@ CREATE TABLE IF NOT EXISTS public.pass_3 (
   extracted_at          timestamptz DEFAULT now()
 );
 
--- Embeddings. bge-large is 1024-dim and is the shipped default; the specter2
--- columns are 768-dim and belong to the migration that was never completed.
+-- Three vectors per paper, all BAAI/bge-large-en-v1.5 at 1024 dimensions.
+--
+-- 2026-08-23: six further columns were dropped here. vector_mechanism_types and
+-- vector_constraints were never read. vector_causal_summary was fully populated
+-- but carried weight 0 by default, and the one config that leaned on it measured
+-- recall@100 0.1134 against a 0.1194 baseline. The three *_specter2 columns had
+-- zero rows populated -- that migration was planned and never run. Together they
+-- were most of a 722 MB table; the database went from 1,192 MB to 465 MB.
+-- vector_causal_summary is regenerable from pass_2.causal_summary if wanted back.
 CREATE TABLE IF NOT EXISTS public.embeddings (
-  paper_id                       text PRIMARY KEY REFERENCES public.papers(paper_id),
-  vector_mechanism_types         vector(1024),
-  vector_causal_summary          vector(1024),
-  vector_constraints             vector(1024),
-  created_at                     timestamp DEFAULT now(),
-  vector_canonical               vector(1024),
-  vector_p3                      vector(1024),
-  vector_canonical_specter2      vector(768),
-  vector_p3_specter2             vector(768),
-  vector_causal_summary_specter2 vector(768),
-  vector_abstract                vector(1024)
+  paper_id         text PRIMARY KEY REFERENCES public.papers(paper_id),
+  created_at       timestamp DEFAULT now(),
+  vector_canonical vector(1024),   -- P2 canonical sentence
+  vector_p3        vector(1024),   -- P3 domain-neutral phrase
+  vector_abstract  vector(1024)    -- raw abstract; strongest leg on the co-citation benchmark
 );
 
 COMMENT ON COLUMN public.embeddings.vector_p3 IS
@@ -198,9 +203,9 @@ CREATE INDEX IF NOT EXISTS embeddings_vector_canonical_hnsw_idx
   ON public.embeddings USING hnsw (vector_canonical vector_cosine_ops) WITH (m='16', ef_construction='64');
 CREATE INDEX IF NOT EXISTS embeddings_vector_p3_hnsw_idx
   ON public.embeddings USING hnsw (vector_p3 vector_cosine_ops) WITH (m='16', ef_construction='64');
--- Legacy ivfflat on the causal leg; that leg carries weight 0 by default.
-CREATE INDEX IF NOT EXISTS embeddings_vector_causal_summary_idx
-  ON public.embeddings USING ivfflat (vector_causal_summary vector_cosine_ops);
+-- Note: vector_abstract has NO index. match_papers_abstract scans all 9,684
+-- populated rows, which is fast at this size and returns exact rather than
+-- approximate neighbours. Add an HNSW index here if the corpus grows.
 
 -- Full-text (the lexical retrieval leg) and trigram (exact title/DOI lookup).
 CREATE INDEX IF NOT EXISTS papers_fulltext_tsv_idx
@@ -285,21 +290,6 @@ BEGIN
 END;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.match_papers_causal(query_embedding vector, match_count integer)
- RETURNS TABLE(paper_id text, similarity double precision)
- LANGUAGE plpgsql SET search_path TO 'public'
-AS $function$
-BEGIN
-  SET LOCAL hnsw.ef_search = 200;
-  RETURN QUERY
-    SELECT e.paper_id, 1 - (e.vector_causal_summary <=> query_embedding) AS similarity
-    FROM embeddings e
-    WHERE e.vector_causal_summary IS NOT NULL
-    ORDER BY e.vector_causal_summary <=> query_embedding
-    LIMIT match_count;
-END;
-$function$;
-
 CREATE OR REPLACE FUNCTION public.match_papers_abstract(query_embedding vector, match_count integer)
  RETURNS TABLE(paper_id text, similarity double precision)
  LANGUAGE sql STABLE SET search_path TO 'public'
@@ -335,29 +325,6 @@ BEGIN
     ORDER BY similarity DESC
     LIMIT match_count;
 END;
-$function$;
-
--- specter2 variants: reached only when PUZZLE_EMBED_MODEL=specter2.
-CREATE OR REPLACE FUNCTION public.match_papers_specter2(query_embedding vector, match_count integer)
- RETURNS TABLE(paper_id text, similarity double precision)
- LANGUAGE sql STABLE SET search_path TO 'public'
-AS $function$
-  SELECT paper_id, 1 - (vector_canonical_specter2 <=> query_embedding) AS similarity
-  FROM embeddings
-  WHERE vector_canonical_specter2 IS NOT NULL
-  ORDER BY vector_canonical_specter2 <=> query_embedding
-  LIMIT match_count;
-$function$;
-
-CREATE OR REPLACE FUNCTION public.match_papers_p3_specter2(query_embedding vector, match_count integer)
- RETURNS TABLE(paper_id text, similarity double precision)
- LANGUAGE sql STABLE SET search_path TO 'public'
-AS $function$
-  SELECT paper_id, 1 - (vector_p3_specter2 <=> query_embedding) AS similarity
-  FROM embeddings
-  WHERE vector_p3_specter2 IS NOT NULL
-  ORDER BY vector_p3_specter2 <=> query_embedding
-  LIMIT match_count;
 $function$;
 
 -- ── Utility RPCs ────────────────────────────────────────────────────────────

@@ -1,5 +1,74 @@
 # Changelog
 
+## [1.2.0] — 2026-08-23 — Database cleanup, and the repo caught up to it
+
+The database was over its storage limit at 1,192 MB. It is now **465 MB**, with
+**every paper kept** — 13,529 papers, 11,470 embeddings, unchanged. The saving
+came from dropping things nothing read, not from deleting corpus.
+
+### Database
+- **Dropped the 2026-07-04 backup snapshot** (migration 015). Five tables and three
+  `*_backup()` RPCs. Superseded — 7,061 rows against a live 13,529 — and all five
+  had **Row Level Security disabled with no policies** while every live table has
+  it on, leaving 34,769 rows readable *and writable* by the `anon` role. The
+  publishable key that reaches it was in a public repository at the time.
+- **Dropped six of nine vector columns** (migration 016). `vector_mechanism_types`
+  and `vector_constraints` were fully populated and never read.
+  `vector_causal_summary` was fully populated but carried weight 0 by default, and
+  the one configuration that leaned on it measured recall@100 0.1134 against a
+  0.1194 baseline — worse than the thing it was meant to improve, on the project's
+  own benchmark. The three `*_specter2` columns had **zero rows**; that migration
+  was specified in 006/007 and never run.
+- Reclaiming the space needed a table rewrite, since `DROP COLUMN` is metadata-only
+  and the vectors live in TOAST. `VACUUM FULL` kept dying silently at Supabase's
+  2-minute `statement_timeout` because it also rebuilds the HNSW indexes. Dropping
+  those first, vacuuming, then recreating them worked. Written up in 016.
+
+### Repo, brought in line
+- `server.py` — removed `PUZZLE_CORPUS`/`BACKUP_MODE`, the `PUZZLE_EMBED_MODEL`
+  SPECTER2 path, the `_tbl()`/`_rpc()` indirection they needed, and the whole
+  causal leg (`search_causal`, `CAUSAL_WEIGHT`, `PUZZLE_W_CAUSAL`, the `balanced`
+  and `causal_max` presets, and the causal fields in the scoring response).
+  **The tiebreaker was the dangerous one:** `PUZZLE_TIEBREAK` defaults to `on` and
+  read `vector_causal_summary`, so it would have thrown at runtime on any tied
+  score. It now uses `vector_abstract` — the strongest space on the co-citation
+  benchmark, and weight 0 under the default preset, so it stays independent of the
+  score it is breaking ties in.
+- `embed_p2.py` — was inserting three dropped columns, which would have failed for
+  every newly embedded paper. Now writes `vector_canonical` only. Also converted
+  from classic-Mac CR-only line endings to LF; GitHub had been rendering the entire
+  file as a single line.
+- `eval/cocitation_weight_sweep.py` — the current benchmark of record read the
+  dropped column. Causal leg removed so it still runs.
+- `eval/weight_sweep.py` — kept, but marked **NO LONGER RUNNABLE**. Its objective
+  was circular and every number it produced was an artefact; the story is why it
+  stays.
+- `migrations/000_schema.sql` (v1.1) — regenerated. **Apply this file and nothing
+  else:** replaying 001–016 on top now fails, because 003 creates an RPC over
+  `vector_causal_summary` and 016 dropped it. Verified against a clean Postgres 16
+  + pgvector database — reproduces production exactly at 10 tables, 106 columns,
+  6 functions.
+- `docs/ARCHITECTURE.md`, `docs/guides/RUNBOOK_…`, `README.md`, `.env.example`,
+  `eval/README.md`, `experiments/README.md` — five legs became four, SPECTER2 is
+  recorded as abandoned rather than pending, and the embedding section reflects
+  three 1024-dim vectors.
+
+### Removed
+- `embed_specter2_backfill.py` and `experiments/run_specter2_ab.sh` — both drove
+  columns and a flag that no longer exist. `embed_specter2_model.py` stays: it is a
+  pure encoder with no database coupling and `train_relevance_gate.py` still uses it.
+
+### Added
+- A next step in README §8: 1,786 papers have all three passes but no
+  `vector_abstract`, so the strongest leg cannot see 16% of the corpus.
+  `embed_abstract.py` fixes that with no LLM cost and lifts the fully-complete set
+  from 9,678 to ~11,464.
+
+### Verified
+Every Python file compiles; `server.py` imports, boots, and answers `/health` 200
+with the banner showing four legs; `fuse_scores` exercised on synthetic legs;
+`000_schema.sql` round-tripped through a real Postgres.
+
 ## [1.1.0] — 2026-08-22 — Schema bootstrap
 
 ### Added
