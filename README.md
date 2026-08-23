@@ -156,10 +156,10 @@ Recall@100, 200 queries, 9,678-paper pool:
 |---|---|---|
 | **raw abstract only** | **0.0248** | **0.1615** |
 | best of 200 random weight draws | 0.0255 | 0.1636 |
-| **shipped fusion (0.45 P2 / 0.55 P3)** | 0.0116 | **0.1194** |
+| fusion shipped until Aug 2026 (0.45 P2 / 0.55 P3) | 0.0116 | **0.1194** |
 | domain-neutral mechanism leg only | 0.0150 | 0.1038 |
 
-- The **raw abstract beats the entire hand-built pipeline by 35% relative** (p = 0.017, paired Wilcoxon).
+- The **raw abstract beats the entire hand-built pipeline by 35% relative** (p = 0.017, paired Wilcoxon). **This is now the shipped default** — the pipeline still produces the mechanism representation, and the UI still explains matches with it, but it no longer sets the ranking.
 - The domain-neutral mechanism leg — documented in the source as "the core value prop, weighted highest" — is the **weakest** dense leg (p = 0.003 against baseline), measured *after* the degeneracy was fixed. Fixing it did not make that space competitive; it revealed the space itself was the weak one.
 - **Fusion added nothing.** 200 random draws on the weight simplex found +1.3% over a single leg, and the winning draw put 75% of its weight on the abstract anyway. Four of the five legs are embeddings of overlapping text from one encoder (measured pairwise Spearman 0.61–0.78), so they fail the condition under which fusion pays.
 

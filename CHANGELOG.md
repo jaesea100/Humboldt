@@ -1,5 +1,55 @@
 # Changelog
 
+## [1.3.0] — 2026-08-23 — Ship the measured retrieval weights
+
+### Changed
+- **Default fusion preset is now `abstract` (abstract 1.0), replacing
+  `baseline` (P2 0.45 / P3 0.55).** This ships a conclusion that was measured in
+  July and never applied. Against 26,692 cross-domain co-citation positives —
+  200 queries, 9,678-paper pool, no LLM judge anywhere — the raw abstract alone
+  scores recall@100 **0.1615** against the shipped config's **0.1194**: +35%
+  relative, p = 0.017 paired Wilcoxon. The P3 leg alone scores 0.1038,
+  *significantly worse* than the baseline it dominated (p = 0.003). 200 random
+  draws across the weight simplex beat single-leg abstract by only 1.3%, and the
+  winning draw put 75% of its weight on abstract anyway.
+
+  `abstract_only` is the non-overfit result: it is a fixed config, whereas the
+  random-search winner was tuned and scored on the same 200 queries.
+
+  **What this does not mean.** P2 and P3 carry zero *ranking* weight but are
+  still fetched and still returned as `score_p2`/`score_p3`, and `pass_3` still
+  drives the mechanism family, the routing chip and the analogy text in the UI.
+  The domain-neutral space stopped ranking; it did not stop explaining.
+
+  **Caveat on the figure.** The benchmark scored full-corpus with no top-k
+  truncation, while the server fuses truncated top-k lists. The *ordering* is
+  what was significance-tested; 0.1615 is an upper bound on the live path.
+
+- `PUZZLE_FUSION=baseline` still resolves to P2 0.45 / P3 0.55. It was kept
+  deliberately rather than redefined: six A/B harnesses under `experiments/` pass
+  `PUZZLE_FUSION=baseline` to hold fusion constant while isolating another
+  variable, and silently changing what that name means would have invalidated
+  every one of them.
+
+### PREREQUISITE — read before deploying
+`vector_abstract` is populated for **9,684 of 11,470** rows. Under the new
+default the other **1,786 papers rank on a floor score**, i.e. they are
+effectively invisible. All 1,786 have abstract text in `papers.abstract`; the
+embedding job was simply never finished. **Run `python embed_abstract.py` before
+this default reaches production.** It is local CPU embedding — no LLM, no API
+spend — and it is resumable, pages past the PostgREST 1000-row cap, and
+re-checks its own coverage on exit.
+
+### Deliberately not done
+Four changes were considered and rejected as speculative rather than measured:
+re-validating query normalisation (its evidence is circular, but nothing has
+measured it on the honest benchmark); recomputing the stale `vector_p3` vectors
+(a confirmed defect, but it repairs the leg that measured *worst*); adding an
+HNSW index on `vector_abstract` (the sequential scan over 9,684 rows is fast and
+returns *exact* neighbours — an index would cost ~80 MB and make results
+approximate); and the reranker, multi-vector and domain-cap changes, all three
+already measured net-negative.
+
 ## [1.2.0] — 2026-08-23 — Database cleanup, and the repo caught up to it
 
 The database was over its storage limit at 1,192 MB. It is now **465 MB**, with

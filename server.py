@@ -1007,7 +1007,10 @@ def search_lexical(query_text, limit=50):
 # Weights are preset-selectable via env var PUZZLE_FUSION so the live config can
 # be A/B'd against the harness WITHOUT a code change. Default = baseline, so
 # behavior is identical to before unless a preset is set.
-#     PUZZLE_FUSION=baseline    -> P2 0.45 / P3 0.55            (default)
+#     PUZZLE_FUSION=abstract    -> abstract 1.0                  (DEFAULT since 2026-08-23)
+#     PUZZLE_FUSION=baseline    -> P2 0.45 / P3 0.55   (the config shipped until then;
+#                                  kept so the historical A/B harnesses in experiments/
+#                                  still isolate what they were written to isolate)
 #     PUZZLE_FUSION=multikind   -> P2 .25 / P3 .25 / abs .30 / lex .20
 # Ad-hoc override: PUZZLE_W_P2 / PUZZLE_W_P3 / PUZZLE_W_ABSTRACT / PUZZLE_W_LEXICAL.
 # --------------------------------------------------
@@ -1016,6 +1019,27 @@ def search_lexical(query_text, limit=50):
 # `balanced` and `causal_max` were removed with the causal leg on 2026-08-23 --
 # both existed only to weight it.
 FUSION_PRESETS = {
+    # 2026-08-23 — the new default. Measured on 26,692 cross-domain co-citation
+    # positives (200 queries, 9,678-paper pool, no LLM judge): the raw abstract
+    # alone scores recall@100 0.1615 against the shipped 0.45/0.55's 0.1194.
+    # +35% relative, p=0.017 paired Wilcoxon. The P3 leg alone scores 0.1038 --
+    # significantly WORSE than the baseline it dominated (p=0.003). And 200
+    # random draws across the weight simplex beat single-leg abstract by only
+    # 1.3%, with the winning draw putting 75% of its weight on abstract anyway.
+    #
+    # This is the non-overfit result: abstract_only is a fixed config, whereas
+    # the random-search winner was tuned and scored on the same 200 queries.
+    #
+    # P2 and P3 keep ZERO ranking weight but are still fetched and still returned
+    # as score_p2 / score_p3, and pass_3 still drives the mechanism family, the
+    # routing chip and the analogy text in the UI. The domain-neutral space stops
+    # ranking; it does not stop explaining.
+    #
+    # Caveat on the number: the benchmark scored full-corpus with no top-k
+    # truncation, while this server fuses truncated top-k lists. The ORDERING is
+    # what was significance-tested; 0.1615 is an upper bound on what lands here.
+    # See docs/research/RESULTS_fusion_weights_cocitation_2026-07-30.md
+    "abstract":   (0.00, 0.00, 1.00, 0.00),
     "baseline":   (0.45, 0.55, 0.00, 0.00),
     # 2026-07-30: the first preset with signals of more than one KIND. Weights
     # are a starting point to be swept against co-citation ground truth by
@@ -1026,8 +1050,8 @@ FUSION_PRESETS = {
 
 
 def _load_weights():
-    preset = os.environ.get("PUZZLE_FUSION", "baseline").strip().lower()
-    w = FUSION_PRESETS.get(preset, FUSION_PRESETS["baseline"])
+    preset = os.environ.get("PUZZLE_FUSION", "abstract").strip().lower()
+    w = FUSION_PRESETS.get(preset, FUSION_PRESETS["abstract"])
     w2, w3, wa, wl = w
     w2 = float(os.environ.get("PUZZLE_W_P2", w2))
     w3 = float(os.environ.get("PUZZLE_W_P3", w3))
@@ -1039,7 +1063,7 @@ def _load_weights():
 P2_WEIGHT, P3_WEIGHT, ABSTRACT_WEIGHT, LEXICAL_WEIGHT = _load_weights()
 # Score normalisation, default ON. See _znorm for why.
 ZNORM = os.environ.get("PUZZLE_ZNORM", "on").strip().lower() in ("on", "1", "true", "yes")
-print(f"[fusion] preset={os.environ.get('PUZZLE_FUSION','baseline')} "
+print(f"[fusion] preset={os.environ.get('PUZZLE_FUSION','abstract')} "
       f"P2={P2_WEIGHT} P3={P3_WEIGHT} "
       f"abstract={ABSTRACT_WEIGHT} lexical={LEXICAL_WEIGHT} znorm={ZNORM}")
 print("[embed] model=BAAI/bge-large-en-v1.5 (1024-dim)")
@@ -2052,7 +2076,7 @@ def query(request: QueryRequest, user=Depends(require_user), _rl=Depends(rate_li
                 n for n, w in (("p2", P2_WEIGHT), ("p3", P3_WEIGHT),
                                ("abstract", ABSTRACT_WEIGHT),
                                ("lexical", LEXICAL_WEIGHT)) if w > 0) or "fused_none",
-            "preset":      os.environ.get("PUZZLE_FUSION", "baseline"),
+            "preset":      os.environ.get("PUZZLE_FUSION", "abstract"),
             "p2_weight":       P2_WEIGHT,
             "p3_weight":       P3_WEIGHT,
             "abstract_weight": ABSTRACT_WEIGHT,
