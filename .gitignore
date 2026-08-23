@@ -43,6 +43,11 @@ srv_*.log
 domain_audit*.csv
 phrase_inventory_*.csv
 
+# ── Supabase CLI scratch state ───────────────────────────────────────────────
+# `supabase link` writes local project state here. No secrets, but it is
+# machine-local and does not belong in the repo.
+supabase/.temp/
+
 # ── Editor / OS ──────────────────────────────────────────────────────────────
 .DS_Store
 .idea/

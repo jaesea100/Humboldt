@@ -1,5 +1,36 @@
 # Changelog
 
+## [1.1.0] — 2026-08-22 — Schema bootstrap
+
+### Added
+- `migrations/000_schema.sql` — the missing starting point. Migrations 001–014
+  only `ALTER` the core tables; none `CREATE` them, because the original schema
+  was built by hand in the Supabase dashboard and never captured. Applying `001`
+  to a fresh project failed with `relation "papers" does not exist`, which made
+  the documented setup impossible to follow.
+
+  Read back out of the live database (Postgres 17.6, pgvector 0.8.0), not
+  reconstructed. Covers the `vector` and `pg_trgm` extensions, all ten tables,
+  every index (HNSW on the two retrieval spaces, GIN full-text and trigram on
+  `papers`), the RLS posture, and the nine retrieval/utility RPCs.
+
+  **Verified end to end:** applies to an empty Postgres 16 + pgvector database
+  under `ON_ERROR_STOP=1`; all thirteen numbered migrations then apply cleanly on
+  top; and the result matches production exactly — 10 tables, 112 columns, 9
+  project functions.
+
+  Carries forward the two production column comments, including the one
+  recording that `embeddings.vector_p3` is stale as of 2026-07-29 and must be
+  recomputed.
+
+### Changed
+- `migrations/README.md` — rewritten around the apply order, with the numbered
+  migrations reframed as the change history rather than the setup path.
+
+### Excluded deliberately
+- The `papers/pass_*/embeddings_backup_2026_07_04` tables and their `*_backup()`
+  RPCs. They are an operational snapshot from a re-ingest, not schema.
+
 ## [1.0.2] — 2026-08-22 — Make the setup instructions true
 
 Audited by actually doing it: built a clean venv, installed only what
