@@ -203,9 +203,11 @@ CREATE INDEX IF NOT EXISTS embeddings_vector_canonical_hnsw_idx
   ON public.embeddings USING hnsw (vector_canonical vector_cosine_ops) WITH (m='16', ef_construction='64');
 CREATE INDEX IF NOT EXISTS embeddings_vector_p3_hnsw_idx
   ON public.embeddings USING hnsw (vector_p3 vector_cosine_ops) WITH (m='16', ef_construction='64');
--- Note: vector_abstract has NO index. match_papers_abstract scans all 9,684
--- populated rows, which is fast at this size and returns exact rather than
--- approximate neighbours. Add an HNSW index here if the corpus grows.
+-- Note: vector_abstract has NO index, deliberately. match_papers_abstract scans
+-- all 11,470 rows, which is fast at this size and returns EXACT rather than
+-- approximate neighbours -- worth having on the leg that now carries the whole
+-- ranking. Add an HNSW index only if the corpus grows enough to make the scan
+-- slow, and accept approximate results when you do.
 
 -- Full-text (the lexical retrieval leg) and trigram (exact title/DOI lookup).
 CREATE INDEX IF NOT EXISTS papers_fulltext_tsv_idx

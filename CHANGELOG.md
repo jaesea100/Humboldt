@@ -31,12 +31,18 @@
   variable, and silently changing what that name means would have invalidated
   every one of them.
 
-### PREREQUISITE — read before deploying
-`vector_abstract` is populated for **9,684 of 11,470** rows. Under the new
-default the other **1,786 papers rank on a floor score**, i.e. they are
-effectively invisible. All 1,786 have abstract text in `papers.abstract`; the
-embedding job was simply never finished. **Run `python embed_abstract.py` before
-this default reaches production.** It is local CPU embedding — no LLM, no API
+### PREREQUISITE — DONE 2026-08-23
+`vector_abstract` was populated for only **9,684 of 11,470** rows, which would
+have left **1,786 papers ranking on a floor score** under the new default. The
+backfill has been run: coverage is now **11,470 of 11,470**, verified against the
+database, and all three retrieval RPCs return rows.
+
+The backfill itself hit `statement timeout` at first. `VACUUM FULL` rewrites at
+fillfactor 100, so pages had no free space and HOT updates were impossible —
+measured `n_tup_upd=29, n_tup_hot_upd=0`. Every row update was inserting into
+both HNSW indexes over columns the update never touched. Dropping the two
+indexes for the duration fixed it (HOT rose to 72%) and they were rebuilt after.
+Written up in migration 016. It is local CPU embedding — no LLM, no API
 spend — and it is resumable, pages past the PostgREST 1000-row cap, and
 re-checks its own coverage on exit.
 

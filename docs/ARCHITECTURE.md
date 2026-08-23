@@ -55,7 +55,7 @@ Thin families (hierarchical, oscillatory, diffusion, network) are the demo soft 
 Three vectors per paper, all `BAAI/bge-large-en-v1.5` at **1024 dimensions**:
 - `vector_canonical` (**P2**) — embedding of the P2 canonical sentence. Carries topical/domain signal (clusters by field).
 - `vector_p3` (**P3**) — embedding of the P3 canonical phrase. Domain-neutral; this was meant to be the cross-domain signal. Flagged stale since 2026-07-29 — the vectors were built from the pre-backfill text and need recomputing.
-- `vector_abstract` — embedding of the raw abstract. The strongest single space on the co-citation benchmark. Populated for 9,684 of 11,470 rows, so ~16% of the corpus is invisible to this leg.
+- `vector_abstract` — embedding of the raw abstract. The strongest single space on the co-citation benchmark, and **since 2026-08-23 the only leg with ranking weight**. Fully populated: 11,470 of 11,470. It sat at 9,684 until the backfill; the missing 1,786 would have ranked on a floor score once this leg started carrying the ranking.
 
 **Removed 2026-08-23** (migration 016): `vector_causal_summary` (weight 0 by
 default; the `causal_max` config measured recall@100 0.1134 against a 0.1194

@@ -949,8 +949,10 @@ def search_abstract(query_vector, limit=50):
     (co-citation benchmark, 150 queries, 10k pool). Populated since 2026-07-29
     but unreadable from retrieval until 014 added the RPC.
 
-    Coverage is partial: 9,684 of 11,470 rows have vector_abstract, so ~16% of
-    the corpus is invisible to this leg and relies on the others.
+    Coverage is COMPLETE as of 2026-08-23: 11,470 of 11,470 rows have
+    vector_abstract. It was 9,684 until the backfill, which mattered once this
+    became the default ranking leg -- the missing 1,786 would have ranked on a
+    floor score.
     """
     return {
         r["paper_id"]: r["similarity"]

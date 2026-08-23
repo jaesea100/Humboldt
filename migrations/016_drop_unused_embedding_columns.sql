@@ -52,3 +52,26 @@ CREATE INDEX IF NOT EXISTS embeddings_vector_canonical_hnsw_idx
   ON public.embeddings USING hnsw (vector_canonical vector_cosine_ops) WITH (m='16', ef_construction='64');
 CREATE INDEX IF NOT EXISTS embeddings_vector_p3_hnsw_idx
   ON public.embeddings USING hnsw (vector_p3 vector_cosine_ops) WITH (m='16', ef_construction='64');
+
+-- ── GOTCHA: VACUUM FULL makes later row updates expensive ────────────────────
+--   VACUUM FULL rewrites the table at fillfactor 100 -- pages come out packed
+--   with no free space. That kills HOT (heap-only tuple) updates: with no room
+--   on the page, every UPDATE writes a new tuple on a new page and inserts into
+--   EVERY index on the table, including HNSW indexes over columns the update did
+--   not touch.
+--
+--   Measured right after the cleanup: n_tup_upd=29, n_tup_hot_upd=0. Zero
+--   percent HOT. embed_abstract.py's 32-row upsert was doing 64 HNSW graph
+--   insertions per statement and hitting the 2-minute statement_timeout.
+--
+--   If you are backfilling a column on this table, drop the HNSW indexes first:
+--
+--     DROP INDEX embeddings_vector_canonical_hnsw_idx;
+--     DROP INDEX embeddings_vector_p3_hnsw_idx;
+--     -- run the backfill --
+--     -- then recreate both, as above --
+--
+--   The alternative is ALTER TABLE embeddings SET (fillfactor=70) plus another
+--   full rewrite, which buys cheap updates permanently at the cost of ~40% more
+--   heap. Not worth it for a table that is written in occasional bulk jobs and
+--   read constantly.
