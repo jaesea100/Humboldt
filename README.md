@@ -83,7 +83,7 @@ than a ranked list can.
 
 ## 3. How it works — the data pipeline
 
-The hard part of this project was never the search. It was turning 13,500 unstructured abstracts into something with enough structure to query.
+The hard part of this project was never the search. It was turning 13,500 unstructured abstracts into something with enough structure to query — and then measuring honestly enough to find out that the structure was not what made retrieval work.
 
 ```
 OpenAlex API
@@ -120,7 +120,7 @@ OpenAlex API
 
 **Postgres as the whole data layer.** Supabase (Postgres 17) with `pgvector` and HNSW indexes. Thirteen numbered, reviewed migrations in [`migrations/`](migrations/) — including the one that discovered `hnsw.ef_search` had to be set per-transaction inside a `plpgsql` function because `ALTER DATABASE` is blocked on managed Supabase ([`001_hnsw_ef_search.sql`](migrations/001_hnsw_ef_search.sql)).
 
-**Multi-leg retrieval with normalised fusion.** Four retrieval legs — two dense mechanism vectors, a raw-abstract vector, and a Postgres full-text lexical leg. (A fifth, a causal-summary vector, was dropped in August 2026: it carried weight 0 by default, and the one configuration that leaned on it measured *worse* than the baseline it was meant to improve.) They live on incomparable scales: the cosine legs measure mean ≈ 0.45 with σ ≈ 0.055; the lexical leg's `ts_rank_cd` measures 1.4–3.8 with σ ≈ 0.47. Summing them raw lets the lexical leg dictate the ranking regardless of its weight, so every leg is z-normalised first. Papers a leg did not return are imputed one step below that leg's weakest retrieved item rather than at 0.0 — imputing zero asserts "definitely irrelevant" and makes the fused score depend on which top-k each leg happened to return.
+**Multi-leg retrieval with normalised fusion.** Four retrieval legs — two dense mechanism vectors, a raw-abstract vector, and a Postgres full-text lexical leg. **Since August 2026 the default weights all sit on the abstract leg**, because that is what the benchmark in §4 measured; the other three are computed and returned but do not rank. (A fifth, a causal-summary vector, was dropped at the same time: it carried weight 0 anyway, and the one configuration that leaned on it measured *worse* than the baseline it was meant to improve.) They live on incomparable scales: the cosine legs measure mean ≈ 0.45 with σ ≈ 0.055; the lexical leg's `ts_rank_cd` measures 1.4–3.8 with σ ≈ 0.47. Summing them raw lets the lexical leg dictate the ranking regardless of its weight, so every leg is z-normalised first. Papers a leg did not return are imputed one step below that leg's weakest retrieved item rather than at 0.0 — imputing zero asserts "definitely irrelevant" and makes the fused score depend on which top-k each leg happened to return.
 
 Full detail: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
@@ -150,7 +150,7 @@ Positive pairs are `(A, B)` where some later paper C cites **both**, A and B sit
 
 ### And it falsified the core design premise
 
-Recall@100, 200 queries, 9,678-paper pool:
+Recall@100, 200 queries, 9,678-paper pool — every paper that had a complete representation at the time:
 
 | configuration | recall@10 | recall@100 |
 |---|---|---|
@@ -189,8 +189,8 @@ Reasoning behind the transition: [`docs/research/RETRIEVAL_TESTING_what_why_how_
 | `server.py` | FastAPI retrieval service — fusion, query normalisation, diversity cap, explanations |
 | `terminology.py`, `grounding_check.py`, `verify_hook.py` | Query expansion, hallucination guard, output verification |
 | [`web/`](web/) | Next.js 14 front end — marketing site at `/`, the search tool at `/app` |
-| [`migrations/`](migrations/) | 13 numbered SQL migrations (pgvector, HNSW, RPCs, indexes) |
-| [`eval/`](eval/) | Benchmarks: stress suite, co-citation ground truth, weight sweeps |
+| [`migrations/`](migrations/) | `000_schema.sql` is the whole setup; `001`–`016` are the change history behind it |
+| [`eval/`](eval/) | Benchmarks. `cocitation_weight_sweep.py` is the one of record; the others are kept as documented dead ends |
 | [`tests/`](tests/) | Unit tests — schema thresholds, query expansion, endpoint behaviour |
 | [`scripts/`](scripts/) | Corpus health checks, domain audits, gold-benchmark tooling |
 | [`experiments/`](experiments/) | Diagnostic probes and A/B harnesses for individual hypotheses |
@@ -206,14 +206,15 @@ Be clear about this before you start, because the answer depends on what you hav
 | | Runs standalone? | What you need |
 |---|---|---|
 | **Front end** (`web/`) | **Yes** | Node only. Set `NEXT_PUBLIC_DEV_BYPASS_AUTH=1` and it renders the full search UI against the fixtures in `lib/devMock.ts` — no backend, no database, no keys. This is how the screenshots above were made. |
-| **Backend** (`server.py`) | **Boots** | Python + a ~1.3 GB model download. It starts and answers `/health` with no corpus, but `/query` needs a populated database to return anything. |
+| **Backend** (`server.py`) | **Boots** | Python, a ~2 GB dependency install (PyTorch dominates) and a ~1.3 GB model download. It starts and answers `/health` with no corpus, but `/query` needs a populated database to return anything. |
 | **Retrieval end to end** | **No** | Needs a Supabase project with the schema *and* a populated corpus. |
 | **Pipeline** (`ingest.py` → `pass1-3` → `embed_*`) | **Yes, at a cost** | An OpenAlex pull is free; the three extraction passes are LLM calls over every abstract. Rebuilding the ~13,500-paper corpus is many hours and real API spend. `PASS_MAX_USD` caps a run. |
-| **Tests** (`tests/`) | **Yes** | `pytest`. They monkeypatch the LLM and DB, so no credentials needed. |
+| **Tests** (`tests/`) | **Yes** | `./venv/bin/pytest` from the repo root. They monkeypatch the LLM and DB, so no credentials and no corpus needed. |
 | **Stress suite / benchmarks** (`eval/`) | **No** | Needs a running server against a populated corpus. |
 
-The corpus itself is not in this repository and cannot be — it is 13,500 papers of
-derived data in Postgres. If you want to see the interface, run the front end with
+The corpus itself is not in this repository and cannot be — it is 13,529 papers
+in Postgres, 11,470 of them carried through all three extraction passes and
+embedded. If you want to see the interface, run the front end with
 the dev bypass. If you want to read the interesting part, it is
 [§4](#4-what-the-measurements-said) and [`docs/research/`](docs/research/), not the
 setup steps.
@@ -224,25 +225,51 @@ Two processes: the Python backend and the Next.js front end.
 
 **Prerequisites:** Python 3.11+, Node 18+, and a Supabase project with `pgvector` enabled.
 
+**1. Secrets.** Copy `.env.example` to `.env` and fill in `SUPABASE_URL`,
+`SUPABASE_SERVICE_KEY` and `DEEPSEEK_API_KEY`.
+
 ```bash
-# 1. secrets
-cp .env.example .env          # fill in SUPABASE_URL, SUPABASE_SERVICE_KEY, DEEPSEEK_API_KEY
+cp .env.example .env
+```
 
-# 2. database
-#    apply migrations/000_schema.sql   (that is the whole setup)
+**2. Database.** Apply `migrations/000_schema.sql` in the Supabase SQL editor or
+via the CLI. That is the whole setup — do not replay `001`–`016` on top of it;
+they are the change history and no longer apply to the current schema.
 
-# 3. backend  (terminal 1, repo root)
-python3 -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-uvicorn server:app --port 8000
+**3. Backend** — terminal 1, repo root:
+
+```bash
+python3 -m venv venv
+./venv/bin/pip install --upgrade pip
+./venv/bin/pip install -r requirements.txt
+./venv/bin/python -m spacy download en_core_web_sm
+./venv/bin/uvicorn server:app --port 8000
+```
+
+```bash
 curl http://localhost:8000/health
+```
 
-# 4. front end  (terminal 2)
+Calling `./venv/bin/...` directly rather than activating the venv avoids the
+`python` vs `python3` problem on macOS, where bare `python` is often absent and
+`python3` is the system interpreter with none of these packages installed. If you
+see `ModuleNotFoundError: No module named 'sentence_transformers'`, you are
+running the system interpreter rather than the venv.
+
+The spaCy model is a separate download from `pip install`. Skipping it does not
+crash anything — `grounding_check.py` degrades silently to exact-substring
+matching — which is precisely why it is called out here.
+
+**4. Front end** — terminal 2:
+
+```bash
 cd web
 cp .env.local.example .env.local
 npm install
-npm run dev                   # http://localhost:3000/app
+npm run dev
 ```
+
+Then open **http://localhost:3000/app**.
 
 > **The first `uvicorn` start is slow and looks like a hang.** `PUZZLE_PRELOAD_EMBED`
 > defaults to `on`, so the lifespan hook loads `BAAI/bge-large-en-v1.5` at boot —
