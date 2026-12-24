@@ -14,7 +14,7 @@ class DonorExpansionTests(unittest.TestCase):
         self.assertIsNone(abstract_from({'a':[0],'b':[0]}))
 
     def test_legacy_p2_can_fill_abstract_only_row_without_overwrite(self):
-        source=Path(__file__).resolve().parent.parent/'Puzzle/embed_p2.py'
+        source=Path(__file__).resolve().parent.parent/'embed_p2.py'
         tree=ast.parse(source.read_text());fn=next(node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name=='embed_paper_p2')
         calls=[];records={'raw':{'paper_id':'raw','vector_abstract':[.3],'vector_canonical':None},
                          'complete':{'paper_id':'complete','vector_abstract':[.4],'vector_canonical':[.9]}}
