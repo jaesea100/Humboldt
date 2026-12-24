@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Humboldt · Blind review</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;background:#f6f6ef;color:#19322f;max-width:1240px;padding:24px;font:16px/1.55 system-ui}header,nav,footer{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header strong,nav span,footer span{margin-right:auto}progress{width:100%;accent-color:#10675d}main,section{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+article,fieldset{background:white;border:1px solid #d3ded8;border-radius:12px;padding:20px;min-width:0;overflow-wrap:anywhere}h2{font:600 22px/1.25 Georgia;margin:10px 0}small,strong{letter-spacing:.09em;color:#19695d;text-transform:uppercase;font-weight:700}button,label{cursor:pointer;border:1px solid #9aafa6;padding:9px 13px;border-radius:8px;background:transparent;color:inherit;font:inherit;display:inline-block;margin:2px}button:disabled{opacity:.4;cursor:default}button:hover:enabled,label:hover{background:#dfefe8}button.primary,label:has(:checked){background:#115c53;color:white}button.primary:hover:enabled{background:#06463d}input{accent-color:#135c53}legend{font-weight:bold}p{margin:8px 0}#notice{font-size:14px} @media(max-width:760px){main,section{grid-template-columns:1fr}body{padding:12px}}
+</style>
+<header><strong>Humboldt / Blind review</strong><button id="restore">Import ratings</button><input hidden id="file" type="file" accept=".json"><button id="save">Export ratings</button></header>
+<nav><span id="position"></span><span id="count"></span></nav><progress id="bar"></progress>
+<main><article><small>Source</small><h2></h2><p></p><em></em></article><article><small>Candidate</small><h2></h2><p></p><em></em></article></main>
+<section><fieldset><legend>Same mechanism?</legend><p>Can you identify the same process linking cause to outcome in both papers? Shared vocabulary alone doesn’t count.</p></fieldset>
+<fieldset><legend>Useful transfer?</legend><p>Could you name a specific method, prediction or experiment worth trying in the source setting?</p></fieldset></section>
+<footer><span id="notice" role="status"></span><button id="back">Back</button><button id="skip">Next unrated</button><button class="primary" id="next">Next pair →</button></footer>
+<p>Choose “Unclear” when the abstracts lack evidence. Export a backup before closing. Ratings stay on this device.</p>
+<script>
+const {study,cards}=/*DATA*/;
+const $=id=>document.getElementById(id),key='humboldt-review-'+study;
+let answers=cards.map(()=>[null,null]),i=0;
+const done=a=>a.every(Boolean);
+function read(raw){
+ const d=JSON.parse(raw);
+ if(d.study!==study||!Array.isArray(d.answers)||d.answers.length!==cards.length||
+ !d.answers.every(a=>Array.isArray(a)&&a.length===2&&a.every(v=>[null,'yes','no','unclear'].includes(v))))throw Error('Invalid ratings');
+ answers=d.answers;i=Math.max(0,answers.findIndex(a=>!done(a)));
+}
+function update(){
+ const n=answers.filter(done).length;
+ $('count').textContent=n+' of '+cards.length+' rated';
+ $('bar').max=cards.length;$('bar').value=n;
+ $('next').disabled=!done(answers[i])||i===cards.length-1;
+ $('skip').disabled=n===cards.length;
+ $('back').disabled=i===0;
+ if(n===cards.length)$('notice').textContent='Complete. Export your ratings for scoring.';
+}
+function serialized(){return JSON.stringify({study,answers})}
+function persist(){
+ try{localStorage.setItem(key,serialized());$('notice').textContent='Saved in this browser'}
+ catch{$('notice').textContent='Browser storage unavailable. Export before closing.'}
+ update()
+}
+document.querySelectorAll('fieldset').forEach((f,j)=>{
+ for(const v of ['yes','no','unclear']){
+  const l=document.createElement('label'),r=document.createElement('input');
+  r.type='radio';r.name='q'+j;r.value=v;
+  r.onchange=()=>{answers[i][j]=v;persist()};
+  l.append(r,' '+v[0].toUpperCase()+v.slice(1));f.append(l)
+ }
+});
+function show(k){
+ i=k;$('position').textContent='Pair '+(i+1)+' / '+cards.length;
+ document.querySelectorAll('article').forEach((el,j)=>{
+  const p=cards[i][j];el.querySelector('h2').textContent=p.title;
+  el.querySelector('p').textContent=p.abstract;
+  el.querySelector('em').textContent=p.abstract.length>=1500?'Abstract may be clipped.':''
+ });
+ document.querySelectorAll('fieldset').forEach((f,j)=>f.querySelectorAll('input').forEach(r=>r.checked=r.value===answers[i][j]));
+ update();window.scrollTo(0,0)
+}
+$('back').onclick=()=>show(i-1);$('next').onclick=()=>show(i+1);
+$('skip').onclick=()=>{for(let n=1;n<=cards.length;n++){const k=(i+n)%cards.length;if(!done(answers[k]))return show(k)}};
+$('save').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([serialized()],{type:'application/json'}));
+ a.download='ratings-'+study+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+};
+$('restore').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;e.target.value='';
+ if(answers.some(a=>a.some(Boolean))&&!confirm('Replace current ratings with the selected backup?'))return;
+ try{read(await f.text());persist();show(i)}catch{$('notice').textContent='Invalid file or different study.'}
+};
+try{const raw=localStorage.getItem(key);if(raw)read(raw)}catch{$('notice').textContent='Could not restore browser data.'}
+show(i)
+</script></html>

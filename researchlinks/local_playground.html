@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Humboldt API Playground</title>
+<style>
+:root{color-scheme:light;--bg:#f6f8f9;--ink:#19252f;--muted:#60707d;--line:#dce2e6;--accent:#155c55;--panel:#fff}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif}main{max-width:1120px;margin:0 auto;padding:36px 24px 60px}header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;gap:20px}h1{font-size:28px;letter-spacing:-.8px;margin:0}h2{font-size:17px;margin:0 0 14px;font-weight:650}p{margin:0 0 12px}a{color:var(--accent)}.muted{color:var(--muted);font-size:13px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:20px}label{display:block;font-weight:600;margin-bottom:7px}textarea,select,input{font:inherit;color:var(--ink);background:white;border:1px solid #bac8cf;border-radius:7px;padding:10px;width:100%}textarea{resize:vertical;min-height:128px}.controls{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px;margin:16px 0}button{cursor:pointer;font:inherit;border:0;border-radius:7px;background:var(--accent);color:white;padding:10px 16px;font-weight:600}button.secondary{background:#e9eeef;color:var(--ink)}button:disabled{cursor:not-allowed;opacity:.5}.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.results{display:grid;grid-template-columns:1fr 1fr;gap:18px}.card{border-top:1px solid var(--line);padding:12px 0}.card:first-of-type{border-top:0}.card h3{font-size:15px;margin:0 0 6px}.card p{white-space:pre-wrap;overflow-wrap:anywhere}.label{font-size:12px;color:var(--muted);margin-bottom:7px}.error{color:#a43232}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;margin:10px 0;max-height:420px;overflow:auto}details summary{cursor:pointer;font-weight:600}footer{color:var(--muted);font-size:13px}@media(max-width:720px){.results,.controls{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body><main>
+<header><div><h1>Humboldt API playground</h1><p class="muted">Live scientific donor retrieval and mathematics / computer science literature.</p></div><a href="/docs" target="_blank" rel="noopener">API documentation ↗</a></header>
+<section class="panel"><details id="localTools"><summary>Solve a structured problem locally</summary>
+<form id="localForm">
+<label for="family" style="margin-top:16px">Problem type</label>
+<select id="family"><option value="minimum_assignment">Minimum-cost assignment</option><option value="maximum_flow">Maximum flow</option><option value="ruler">Golomb ruler</option><option value="schur">Schur coloring</option><option value="reset">Automaton reset word</option><option value="bandwidth">Graph bandwidth</option></select>
+<label for="localInput" style="margin-top:14px">Request JSON</label>
+<textarea id="localInput" spellcheck="false" required></textarea>
+<div class="actions" style="margin-top:12px"><button id="solve" type="submit">Solve locally</button><button id="copySolution" class="secondary" type="button" disabled>Copy solution JSON</button><button id="downloadSolver" class="secondary" type="button">Download Python solver</button><button id="downloadStdio" class="secondary" type="button">Download stdin/stdout version</button><span class="muted">Verified certificates · no DeepSeek calls</span></div>
+<label id="leanOption" style="display:flex;align-items:center;gap:8px;margin-top:12px"><input id="leanCheck" type="checkbox" style="width:auto" checked>Check impossibility proofs in Lean</label>
+<button id="downloadProof" type="button" class="secondary" hidden>Download Lean proof</button>
+<p id="localStatus" role="status" class="muted" style="margin-top:12px"></p><pre id="localResult"></pre>
+</form></details></section>
+<form id="research" class="panel">
+<label for="problem">Research problem</label><textarea id="problem" required placeholder="Describe a mathematical or CS research problem, including what you are trying to solve."></textarea>
+<div class="controls"><div><label for="target">Target discipline</label><select id="target"><option value="mathematics">Mathematics</option><option value="computer_science">Computer science</option></select></div><div><label for="donors">Scientific donors</label><input id="donors" type="number" min="1" max="20" value="5" required></div><div><label for="passages">Technical passages</label><input id="passages" type="number" min="1" max="20" value="5" required></div></div>
+<div class="actions"><button id="run" type="submit">Find research</button><button id="example" type="button" class="secondary">Load example</button><span class="muted">Embedding retrieval · no DeepSeek calls</span></div>
+<p id="status" role="status" aria-live="polite" class="muted" style="margin-top:12px"></p>
+</form>
+<section class="panel" id="solverPanel" hidden><h2>Suggested solver context</h2><p class="muted" id="solverStatus"></p><div id="solverResults"></div><button id="copyContext" type="button" class="secondary">Copy selected context</button></section>
+<div class="results" id="results" hidden><section class="panel"><h2>Scientific donors</h2><div id="donorResults"></div></section><section class="panel"><h2>Technical passages</h2><div id="passageResults"></div></section></div>
+<section class="panel"><details><summary>Connect your own code</summary><p class="muted" style="margin-top:12px">Use your temporary local bearer token and the same API endpoint from any script on this Mac.</p><div class="actions"><button type="button" class="secondary" id="copyToken">Copy API token</button><button type="button" class="secondary" id="copyCurl">Copy cURL request</button><button type="button" class="secondary" id="copyResponse" disabled>Copy last JSON response</button></div><pre id="requestPreview"></pre></details></section>
+<footer>Research candidates require independent scientific verification. The local service connects to the live Supabase index.</footer>
+</main>
+<script>
+const token='__LOCAL_TOKEN__'; const $=id=>document.getElementById(id); let last=null;
+const examples={
+ minimum_assignment:{family:'minimum_assignment',costs:[[7,4,3],[1,5,6],[2,3,8]]},
+ maximum_flow:{family:'maximum_flow',n:4,source:0,sink:3,edges:[[0,1,5],[0,2,4],[1,2,2],[1,3,3],[2,3,6]]},
+ ruler:{family:'ruler',size:12,bound:85,anchors:[30,56]},
+ schur:{family:'schur',n:40,a:1},
+ reset:{family:'reset',bound:4,maps:[[1,2,0],[0,1,0]]},
+ bandwidth:{family:'bandwidth',n:5,bound:2,edges:[[0,2],[2,4],[4,1],[1,3]]}
+};
+function loadLocalExample(){
+ $('downloadSolver').hidden=!['minimum_assignment','maximum_flow'].includes($('family').value);
+ $('downloadStdio').hidden=$('downloadSolver').hidden;
+ $('leanOption').hidden=!['reset','minimum_assignment'].includes($('family').value);
+ $('downloadProof').hidden=true;
+ $('localInput').value=JSON.stringify(examples[$('family').value],null,2);
+ $('localResult').textContent='';$('localStatus').textContent='';$('copySolution').disabled=true;
+}
+$('family').onchange=loadLocalExample;loadLocalExample();
+async function downloadSolver(interface){
+ const family=$('family').value;
+ try{
+  const response=await fetch('/v1/research/solve/local/implementation/'+family+'?interface='+interface,{headers:{'Authorization':'Bearer '+token}});
+  if(!response.ok)throw Error('Could not download the implementation.');
+  const link=document.createElement('a');link.href=URL.createObjectURL(await response.blob());link.download=family+'.py';link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+ }catch(error){$('localStatus').textContent=error.message}
+}
+$('downloadSolver').onclick=()=>downloadSolver('library');
+$('downloadStdio').onclick=()=>downloadSolver('stdio');
+$('localForm').onsubmit=async event=>{
+ event.preventDefault();$('solve').disabled=true;$('family').disabled=true;$('copySolution').disabled=true;
+ $('downloadProof').hidden=true;$('localResult').textContent='';$('localStatus').textContent='Searching locally…';
+ try{
+  const input=JSON.parse($('localInput').value);
+  if(input.family!==$('family').value)throw Error('Select the matching problem type.');
+  const response=await fetch('/v1/research/solve/local?lean='+(!$('leanOption').hidden&&$('leanCheck').checked),{method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(input)});
+  const result=await response.json();
+  if(!response.ok)throw Error(JSON.stringify(result.detail||result));
+  $('downloadProof').hidden=!result.lean_proof;
+  $('localStatus').textContent=result.lean_proof?'Impossibility proved in Lean 4.':result.status==='infeasible'?'Verified impossibility certificate.':result.verified?'Verified solution found.':'Search ended with status '+result.status+'.';
+  $('localResult').textContent=JSON.stringify(result,null,2);$('copySolution').disabled=!result.verified;
+ }catch(error){$('localStatus').textContent=error.message}
+ finally{$('solve').disabled=false;$('family').disabled=false}
+};
+$('downloadProof').onclick=()=>{
+ const proof=JSON.parse($('localResult').textContent).lean_proof;
+ const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([proof.source],{type:'text/plain'}));link.download='HumboldtProof.lean';link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+$('copySolution').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('localResult').textContent);$('localStatus').textContent='Solution copied.'}
+ catch{window.prompt('Copy the solution',$('localResult').textContent)}
+};
+const payload=()=>({problem:$('problem').value.trim(),target_discipline:$('target').value,ranking:'embedding',solver_context:true,top_k:Number($('passages').value),donor_top_k:Number($('donors').value)});
+function curl(includeToken){const p=JSON.stringify(payload()).replaceAll("'", "'\\''");return `curl -sS http://127.0.0.1:8768/v1/research/discover \\\n  -H 'Authorization: Bearer ${includeToken?token:"YOUR_LOCAL_API_TOKEN"}' \\\n  -H 'Content-Type: application/json' \\\n  -d '${p}'`;}
+function updatePreview(){$('requestPreview').textContent=curl(false)}
+function card(parent,title,metadata,text,url){const box=document.createElement('article');box.className='card';const h=document.createElement('h3');if(url&&/^https:\/\//.test(url)){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=title;h.append(a)}else h.textContent=title;const m=document.createElement('div');m.className='label';m.textContent=metadata;const p=document.createElement('p');p.textContent=text||'';box.append(h,m,p);parent.append(box)}
+$('research').addEventListener('input',updatePreview);
+$('example').addEventListener('click',()=>{$('problem').value='How can I maintain graph connectivity under time-varying local edge failures, using techniques from biological and physical networks?';$('target').value='computer_science';updatePreview()});
+$('research').addEventListener('submit',async e=>{e.preventDefault();if(!payload().problem)return;$('run').disabled=true;$('status').textContent='Searching live Supabase and technical passages…';$('status').className='muted';$('results').hidden=true;$('solverPanel').hidden=true;try{const response=await fetch('/v1/research/discover',{method:'POST',headers:{'Authorization':`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify(payload())});const body=await response.json();if(!response.ok)throw Error(JSON.stringify(body.detail||body));last=body;const solver=$('solverResults');solver.replaceChildren();const selected=body.solver_context?.results||[];$('solverStatus').textContent=selected.length?'Short excerpts with matching technical phrases.':'No sufficiently topic-anchored context was found. Try a more specific problem.';for(const item of selected)card(solver,item.title,`${item.source_format} · ${item.matched_phrases.join(', ')}`,item.text,item.source_url);$('copyContext').disabled=!selected.length;$('solverPanel').hidden=false;const donors=$('donorResults'),passages=$('passageResults');donors.replaceChildren();passages.replaceChildren();for(const d of body.scientific_donors.results)card(donors,d.title,`${d.field||'Unknown field'} · Passes: ${d.structured_passes?.status||'unknown'}`,d.abstract,d.provenance?.source_url);for(const p of body.technical_passages.results)card(passages,p.document_title,`${p.document_field||''} · ${p.source_format||p.kind||'passage'}`,p.text,p.source_url);$('results').hidden=false;$('copyResponse').disabled=false;$('status').textContent=`Found ${body.scientific_donors.results.length} scientific donors and ${body.technical_passages.results.length} technical passages.`}catch(err){$('status').textContent='Request failed: '+err.message;$('status').className='error'}finally{$('run').disabled=false}});
+async function copy(text){try{await navigator.clipboard.writeText(text);$('status').textContent='Copied to clipboard.'}catch{window.prompt('Copy this value',text)}}
+$('copyContext').onclick=()=>copy(JSON.stringify(last?.solver_context?.results||[],null,2));$('copyToken').onclick=()=>copy(token);$('copyCurl').onclick=()=>copy(curl(true));$('copyResponse').onclick=()=>copy(JSON.stringify(last,null,2));updatePreview();
+</script>
+</body></html>
