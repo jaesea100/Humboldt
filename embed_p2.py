@@ -22,14 +22,14 @@ print("Model loaded.\n")
 # HELPERS
 # --------------------------------------------------
 
-def fetch_all(table, select):
+def fetch_all(table, select, nonnull=None):
     rows = []
     offset = 0
     while True:
-        batch = supabase.table(table)\
-            .select(select)\
-            .range(offset, offset + 999)\
-            .execute()
+        query = supabase.table(table).select(select)
+        if nonnull:
+            query = query.not_.is_(nonnull, "null")
+        batch = query.range(offset, offset + 999).execute()
         rows.extend(batch.data)
         if len(batch.data) < 1000:
             break
@@ -75,7 +75,7 @@ def get_unprocessed_p2():
     Also fetches title from papers table for readable output.
     """
     pass2_rows = fetch_all("pass_2", "paper_id, canonical_sentence")
-    processed = fetch_all("embeddings", "paper_id")
+    processed = fetch_all("embeddings", "paper_id", nonnull="vector_canonical")
     processed_ids = {r["paper_id"] for r in processed}
     unprocessed = [r for r in pass2_rows if r["paper_id"] not in processed_ids]
 
@@ -114,7 +114,12 @@ def embed_paper_p2(row):
             "paper_id": row["paper_id"],
             "vector_canonical": embed_text(row.get("canonical_sentence") or ""),
         }
-        supabase.table("embeddings").insert(record).execute()
+        if record["vector_canonical"] is None:
+            return False
+        # Preserve existing abstract and canonical embeddings on concurrent backfills.
+        supabase.table("embeddings").upsert(record, on_conflict="paper_id", ignore_duplicates=True).execute()
+        supabase.table("embeddings").update({"vector_canonical": record["vector_canonical"]}) \
+            .eq("paper_id", row["paper_id"]).is_("vector_canonical", "null").execute()
         return True
     except Exception as e:
         print(f"  ✗ Failed: {row['paper_id'][:40]} — {e}")
